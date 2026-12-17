@@ -50,9 +50,55 @@ body {
 
 .bg-intel-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(circle at 20% 0%, rgba(255, 136, 0, 0.08), transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.05), transparent 36%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+.intel-card {
+  position: relative;
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0.96) 0%, rgba(13, 13, 13, 0.98) 100%);
+  border: 1px solid #242424;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.intel-card-glow {
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(255, 136, 0, 0.08),
+    inset 0 1px 0 rgba(255, 136, 0, 0.16);
+}
+
+@keyframes radar-sweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(520%);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 5.5s linear infinite;
+}
+
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  animation: ticker-scroll 34s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
 }
 
 ::-webkit-scrollbar {

@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, AnimatePresence } from "motion/react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -14,7 +15,10 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { MPGeoMap } from "@/components/map/MPGeoMap";
 import { AppShell } from "@/components/shell/AppShell";
+import { AnimatedCounter, MotionCard } from "@/components/ui/MotionPrimitives";
+import { getPartyBg, getPartyColor } from "@/lib/constituency-utils";
 import type {
   Constituency,
   DashboardSnapshot,
@@ -25,12 +29,6 @@ interface CommandOverviewProps {
   snapshot: DashboardSnapshot;
 }
 
-const PARTY_COLORS: Record<string, string> = {
-  BJP: "#ff8800",
-  INC: "#38bdf8",
-  BAP: "#22c55e",
-};
-
 const EPISODE_STAGES: EpisodeStage[] = [
   "Research",
   "Script",
@@ -38,18 +36,6 @@ const EPISODE_STAGES: EpisodeStage[] = [
   "Edit",
   "Published",
 ];
-
-// MP geographical bounding box for SVG coordinate projection
-const LAT_MIN = 21.05;
-const LAT_MAX = 26.95;
-const LNG_MIN = 74.0;
-const LNG_MAX = 82.85;
-
-function projectPoint(lat: number, lng: number) {
-  const x = ((lng - LNG_MIN) / (LNG_MAX - LNG_MIN)) * 560 + 20;
-  const y = ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * 340 + 20;
-  return { x, y };
-}
 
 export function CommandOverview({ snapshot }: CommandOverviewProps) {
   const [selectedParty, setSelectedParty] = useState<string>("ALL");
@@ -59,7 +45,15 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
   const [inspectedSeat, setInspectedSeat] = useState<Constituency | null>(
     snapshot.constituencies[0] ?? null
   );
-  const [hoveredSeat, setHoveredSeat] = useState<Constituency | null>(null);
+
+  const activeOpsSeats = useMemo(() => {
+    const set = new Set<number>();
+    snapshot.issues.forEach((x) => set.add(x.constituency_no));
+    snapshot.stories.forEach((x) => set.add(x.constituency_no));
+    snapshot.visits.forEach((x) => set.add(x.constituency_no));
+    snapshot.episodes.forEach((x) => set.add(x.constituency_no));
+    return set;
+  }, [snapshot]);
 
   const stats = useMemo(() => {
     const cs = snapshot.constituencies;
@@ -175,7 +169,12 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
     >
       <div className="max-w-[1440px] mx-auto space-y-5">
         {/* Header Banner */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#242424] pb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#242424] pb-4"
+        >
           <div>
             <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#ff8800]">
               <span className="h-2 w-2 rounded-full bg-[#ff8800] animate-pulse" />
@@ -185,18 +184,25 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               230 Vidhan Sabha Research Control
             </h1>
             <p className="text-xs sm:text-sm text-[#8a8a8a] mt-1">
-              Unified LGD geography, 2023–26 assembly mandates, district
-              demographics, and editorial field operations across Madhya Pradesh.
+              Real Madhya Pradesh GeoJSON boundaries, 2023–26 mandates,
+              district demographics, and live field operations.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/constituencies"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-all hover:shadow-[0_0_20px_rgba(255,136,0,0.35)]"
             >
               <Compass className="h-3.5 w-3.5" />
               230 Seat Explorer
               <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/visits"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#242424] bg-[#111111] text-white font-mono-tech text-xs hover:border-[#ff8800] transition-colors"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#22c55e]" />
+              Field Map ({counts.visits})
             </Link>
             <Link
               href="/pipeline"
@@ -206,19 +212,20 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               Pipeline ({counts.episodes})
             </Link>
           </div>
-        </div>
+        </motion.div>
 
-        {/* GLANCE TIER: 4 KPI Cards */}
+        {/* GLANCE TIER: 4 Animated KPI Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <div className="rounded-md border border-[#242424] bg-[#111111] p-4">
+          <MotionCard delay={0.03} glow className="p-4">
             <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
               <span>Vidhan Sabha Grid</span>
               <Layers className="h-4 w-4 text-[#ff8800]" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold text-white">
-                {snapshot.constituencies.length}
-              </span>
+              <AnimatedCounter
+                value={snapshot.constituencies.length}
+                className="font-display text-3xl font-bold text-white"
+              />
               <span className="font-mono-tech text-xs text-[#22c55e]">
                 100% GEOCODED
               </span>
@@ -232,318 +239,235 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                 ST {stats.resCounts.ST ?? 0}
               </span>
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="rounded-md border border-[#242424] bg-[#111111] p-4">
+          <MotionCard delay={0.08} className="p-4">
             <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
               <span>Sitting Assembly Mandate</span>
               <Users className="h-4 w-4 text-[#38bdf8]" />
             </div>
             <div className="mt-2 flex items-baseline gap-3 font-display text-2xl font-bold">
               <span className="text-[#ff8800]">
-                {stats.partyCounts.BJP ?? 0}{" "}
+                <AnimatedCounter value={stats.partyCounts.BJP ?? 0} />{" "}
                 <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
                   BJP
                 </span>
               </span>
               <span className="text-[#38bdf8]">
-                {stats.partyCounts.INC ?? 0}{" "}
+                <AnimatedCounter value={stats.partyCounts.INC ?? 0} />{" "}
                 <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
                   INC
                 </span>
               </span>
               <span className="text-[#22c55e]">
-                {stats.partyCounts.BAP ?? 0}{" "}
+                <AnimatedCounter value={stats.partyCounts.BAP ?? 0} />{" "}
                 <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
                   BAP
                 </span>
               </span>
             </div>
-            <div className="mt-2.5 h-1.5 w-full rounded-full bg-[#1d1d1d] overflow-hidden flex">
-              <div
-                style={{
+            <div className="mt-2.5 h-2 w-full rounded-full bg-[#1a1a1a] overflow-hidden flex">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{
                   width: `${((stats.partyCounts.BJP ?? 0) / 230) * 100}%`,
                 }}
+                transition={{ duration: 0.7, ease: "easeOut" }}
                 className="bg-[#ff8800]"
               />
-              <div
-                style={{
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{
                   width: `${((stats.partyCounts.INC ?? 0) / 230) * 100}%`,
                 }}
+                transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
                 className="bg-[#38bdf8]"
               />
-              <div
-                style={{
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{
                   width: `${((stats.partyCounts.BAP ?? 0) / 230) * 100}%`,
                 }}
+                transition={{ duration: 0.7, delay: 0.2, ease: "easeOut" }}
                 className="bg-[#22c55e]"
               />
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="rounded-md border border-[#242424] bg-[#111111] p-4">
+          <MotionCard delay={0.13} className="p-4">
             <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
               <span>State Electorate &amp; LGD</span>
               <MapPin className="h-4 w-4 text-[#22c55e]" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold text-white">
-                {(stats.totalElectorate / 1_000_000).toFixed(2)}M
-              </span>
+              <AnimatedCounter
+                value={stats.totalElectorate / 1_000_000}
+                decimals={2}
+                suffix="M"
+                className="font-display text-3xl font-bold text-white"
+              />
               <span className="font-mono-tech text-xs text-[#8a8a8a]">
                 VOTERS (2023)
               </span>
             </div>
             <div className="mt-2 font-mono-tech text-[11px] text-[#8a8a8a]">
-              {snapshot.districts.length} Districts · {snapshot.lokSabhaSeats.length} LS ·{" "}
+              {snapshot.districts.length} Districts ·{" "}
+              {snapshot.lokSabhaSeats.length} LS ·{" "}
               {stats.totalVillages.toLocaleString("en-IN")} Village links
             </div>
-          </div>
+          </MotionCard>
 
-          <div className="rounded-md border border-[#242424] bg-[#111111] p-4">
+          <MotionCard delay={0.18} className="p-4">
             <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
               <span>Ground Ops Queue</span>
               <Sparkles className="h-4 w-4 text-[#ff8800]" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold text-white">
-                {counts.issues + counts.stories + counts.visits}
-              </span>
+              <AnimatedCounter
+                value={counts.issues + counts.stories + counts.visits}
+                className="font-display text-3xl font-bold text-white"
+              />
               <span className="font-mono-tech text-xs text-[#ff8800]">
                 ACTIVE ITEMS
               </span>
             </div>
             <div className="mt-2 font-mono-tech text-[11px] text-[#8a8a8a]">
-              {counts.issues} Issues · {counts.stories} Stories · {counts.visits} Visits ·{" "}
-              {counts.evidence} Vault
+              {counts.issues} Issues · {counts.stories} Stories ·{" "}
+              {counts.visits} Visits · {counts.evidence} Vault
             </div>
-          </div>
+          </MotionCard>
         </section>
 
-        {/* SCAN TIER: Geo Scatter Map + Division Matrix + Seat Quick-Inspector */}
+        {/* SCAN TIER: Real MP GeoJSON Map + Seat Dossier + Division Matrix */}
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          {/* MP 230-Seat Coordinate Plot */}
-          <div className="xl:col-span-7 rounded-md border border-[#242424] bg-[#111111] p-4 flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#242424]">
-              <div>
-                <h2 className="font-display text-base font-bold text-white">
-                  MP Constituency Coordinate Radar (230 Seats)
-                </h2>
-                <p className="font-mono-tech text-[11px] text-[#8a8a8a]">
-                  Hover or click any constituency node to inspect MLA, margin &amp;
-                  LGD metrics.
-                </p>
-              </div>
-              <div className="flex items-center gap-3 font-mono-tech text-[11px]">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff8800]" /> BJP
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#38bdf8]" /> INC
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" /> BAP
-                </span>
-              </div>
-            </div>
+          <MotionCard delay={0.2} glow className="xl:col-span-7 p-4">
+            <MPGeoMap
+              constituencies={snapshot.constituencies}
+              selectedParty={selectedParty}
+              selectedReservation={selectedReservation}
+              selectedDivision={selectedDivision}
+              inspectedSeat={inspectedSeat}
+              activeOpsSeats={activeOpsSeats}
+              onSelectSeat={(seat) => setInspectedSeat(seat)}
+            />
+          </MotionCard>
 
-            <div className="relative mt-3 rounded border border-[#1f1f1f] bg-[#0a0a0a] overflow-hidden">
-              <svg
-                viewBox="0 0 600 380"
-                className="w-full h-[300px] sm:h-[340px]"
-                role="img"
-                aria-label="Madhya Pradesh 230 Vidhan Sabha constituency coordinates"
-              >
-                {/* Subtle lat/lng grid lines */}
-                {[1, 2, 3, 4].map((i) => (
-                  <line
-                    key={`h-${i}`}
-                    x1={20}
-                    x2={580}
-                    y1={i * 76}
-                    y2={i * 76}
-                    stroke="#1a1a1a"
-                    strokeDasharray="3 3"
-                  />
-                ))}
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <line
-                    key={`v-${i}`}
-                    y1={20}
-                    y2={360}
-                    x1={i * 100}
-                    x2={i * 100}
-                    stroke="#1a1a1a"
-                    strokeDasharray="3 3"
-                  />
-                ))}
-
-                {snapshot.constituencies.map((c) => {
-                  const { x, y } = projectPoint(c.lat, c.lng);
-                  const isMatch =
-                    (selectedParty === "ALL" ||
-                      c.current_party === selectedParty) &&
-                    (selectedReservation === "ALL" ||
-                      c.reserved_for === selectedReservation) &&
-                    (selectedDivision === "ALL" ||
-                      (c.division || "Unassigned") === selectedDivision);
-                  const isSelected = inspectedSeat?.no === c.no;
-                  const fill = PARTY_COLORS[c.current_party] || "#a3a3a3";
-
-                  return (
-                    <circle
-                      key={c.no}
-                      cx={x}
-                      cy={y}
-                      r={isSelected ? 6.5 : isMatch ? 3.8 : 2.3}
-                      fill={fill}
-                      opacity={isMatch ? (isSelected ? 1 : 0.88) : 0.16}
-                      stroke={isSelected ? "#ffffff" : "none"}
-                      strokeWidth={isSelected ? 1.8 : 0}
-                      className="cursor-pointer transition-all"
-                      onMouseEnter={() => setHoveredSeat(c)}
-                      onMouseLeave={() => setHoveredSeat(null)}
-                      onClick={() => setInspectedSeat(c)}
-                    />
-                  );
-                })}
-              </svg>
-
-              {/* Floating Hover Readout */}
-              {hoveredSeat && (
-                <div className="pointer-events-none absolute left-3 bottom-3 rounded border border-[#ff8800]/50 bg-[#0a0a0a]/95 px-3 py-2 font-mono-tech text-[11px] shadow-xl">
-                  <div className="text-white font-semibold">
-                    #{hoveredSeat.no} {hoveredSeat.name}{" "}
-                    <span className="text-[#8a8a8a]">
-                      ({hoveredSeat.reserved_for})
-                    </span>
-                  </div>
-                  <div className="text-[#9ca3af]">
-                    {hoveredSeat.primary_district} · {hoveredSeat.current_mla} (
-                    <span
-                      style={{
-                        color:
-                          PARTY_COLORS[hoveredSeat.current_party] || "#ffffff",
-                      }}
-                    >
-                      {hoveredSeat.current_party}
-                    </span>
-                    )
-                  </div>
-                  <div className="text-[#6b7280] text-[10px]">
-                    {hoveredSeat.lat.toFixed(4)}°N, {hoveredSeat.lng.toFixed(4)}°E
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Selected Seat Dossier OR Division Breakdown */}
+          {/* Right Column: Animated Seat Dossier + Division Matrix */}
           <div className="xl:col-span-5 flex flex-col gap-4">
-            {/* Active Seat Dossier */}
-            {inspectedSeat && (
-              <div className="rounded-md border border-[#ff8800]/40 bg-[#111111] p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 font-mono-tech text-[11px]">
-                      <span className="px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] font-semibold">
-                        AC #{inspectedSeat.no}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
-                        {inspectedSeat.reserved_for}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
-                        {inspectedSeat.division ?? "MP"} Div
-                      </span>
+            <AnimatePresence mode="wait">
+              {inspectedSeat && (
+                <motion.div
+                  key={inspectedSeat.no}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="rounded-md border border-[#ff8800]/50 intel-card intel-card-glow p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2 font-mono-tech text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] font-semibold">
+                          AC #{inspectedSeat.no}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
+                          {inspectedSeat.reserved_for}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
+                          {inspectedSeat.division ?? "MP"} Div
+                        </span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-white mt-1.5">
+                        {inspectedSeat.name}
+                      </h3>
+                      <p className="text-xs text-[#8a8a8a]">
+                        District: {inspectedSeat.districts.join(", ")} · Lok
+                        Sabha: #{inspectedSeat.lok_sabha_no}{" "}
+                        {inspectedSeat.lok_sabha_name}
+                      </p>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-white mt-1.5">
-                      {inspectedSeat.name}
-                    </h3>
-                    <p className="text-xs text-[#8a8a8a]">
-                      District: {inspectedSeat.districts.join(", ")} · Lok Sabha:{" "}
-                      #{inspectedSeat.lok_sabha_no} {inspectedSeat.lok_sabha_name}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setInspectedSeat(null)}
-                    className="p-1 text-[#6b7280] hover:text-white"
-                    aria-label="Close dossier"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 font-mono-tech text-xs">
-                  <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                    <div className="text-[10px] text-[#6b7280] uppercase">
-                      Sitting MLA
-                    </div>
-                    <div className="text-white font-semibold mt-0.5 truncate">
-                      {inspectedSeat.current_mla}
-                    </div>
-                    <div
-                      className="text-[11px]"
-                      style={{
-                        color:
-                          PARTY_COLORS[inspectedSeat.current_party] || "#fff",
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => setInspectedSeat(null)}
+                      className="p-1 text-[#6b7280] hover:text-white"
+                      aria-label="Close dossier"
                     >
-                      {inspectedSeat.current_party} · Margin{" "}
-                      {inspectedSeat.margin_2023?.toLocaleString("en-IN") ?? "—"}
-                    </div>
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
-                  <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                    <div className="text-[10px] text-[#6b7280] uppercase">
-                      Electorate &amp; Coords
-                    </div>
-                    <div className="text-white font-semibold mt-0.5">
-                      {inspectedSeat.electorate_2023?.toLocaleString("en-IN") ??
-                        "—"}
-                    </div>
-                    <div className="text-[11px] text-[#8a8a8a]">
-                      {inspectedSeat.lat.toFixed(3)}°N,{" "}
-                      {inspectedSeat.lng.toFixed(3)}°E
-                    </div>
-                  </div>
-                </div>
 
-                <div className="text-[11px] text-[#9ca3af] space-y-1 border-t border-[#242424] pt-2.5">
-                  <div>
-                    <span className="font-mono-tech text-[#6b7280]">
-                      LGD Footprint:
-                    </span>{" "}
-                    {inspectedSeat.villages_count} villages ·{" "}
-                    {inspectedSeat.urban_wards_count} urban wards
+                  <div className="grid grid-cols-2 gap-2.5 font-mono-tech text-xs">
+                    <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                      <div className="text-[10px] text-[#6b7280] uppercase">
+                        Sitting MLA
+                      </div>
+                      <div className="text-white font-semibold mt-0.5 truncate">
+                        {inspectedSeat.current_mla}
+                      </div>
+                      <div
+                        className="text-[11px]"
+                        style={{
+                          color: getPartyColor(inspectedSeat.current_party),
+                        }}
+                      >
+                        {inspectedSeat.current_party} · Margin{" "}
+                        {inspectedSeat.margin_2023?.toLocaleString("en-IN") ??
+                          "—"}
+                      </div>
+                    </div>
+                    <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                      <div className="text-[10px] text-[#6b7280] uppercase">
+                        Electorate &amp; Coords
+                      </div>
+                      <div className="text-white font-semibold mt-0.5">
+                        {inspectedSeat.electorate_2023?.toLocaleString(
+                          "en-IN"
+                        ) ?? "—"}
+                      </div>
+                      <div className="text-[11px] text-[#8a8a8a]">
+                        {inspectedSeat.lat.toFixed(3)}°N,{" "}
+                        {inspectedSeat.lng.toFixed(3)}°E
+                      </div>
+                    </div>
                   </div>
-                  {inspectedSeat.tehsils_covered && (
-                    <div className="line-clamp-2">
+
+                  <div className="text-[11px] text-[#9ca3af] space-y-1 border-t border-[#242424] pt-2.5">
+                    <div>
                       <span className="font-mono-tech text-[#6b7280]">
-                        Tehsils:
+                        LGD Footprint:
                       </span>{" "}
-                      {inspectedSeat.tehsils_covered}
+                      {inspectedSeat.villages_count} villages ·{" "}
+                      {inspectedSeat.urban_wards_count} urban wards
                     </div>
-                  )}
-                  {inspectedSeat.by_election_note && (
-                    <div className="text-[#ff8800] font-mono-tech text-[10px] pt-1">
-                      Note: {inspectedSeat.by_election_note}
+                    {inspectedSeat.tehsils_covered && (
+                      <div className="line-clamp-2">
+                        <span className="font-mono-tech text-[#6b7280]">
+                          Tehsils:
+                        </span>{" "}
+                        {inspectedSeat.tehsils_covered}
+                      </div>
+                    )}
+                    {inspectedSeat.by_election_note && (
+                      <div className="text-[#ff8800] font-mono-tech text-[10px] pt-1">
+                        Note: {inspectedSeat.by_election_note}
+                      </div>
+                    )}
+                    <div className="pt-2">
+                      <Link
+                        href={`/constituencies/${inspectedSeat.no}`}
+                        className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#ff8800] hover:underline"
+                      >
+                        Open Full Constituency Dossier
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
-                  )}
-                  <div className="pt-2">
-                    <Link
-                      href={`/constituencies/${inspectedSeat.no}`}
-                      className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#ff8800] hover:underline"
-                    >
-                      Open Full Constituency Dossier
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
                   </div>
-                </div>
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Division Coverage Matrix */}
-            <div className="rounded-md border border-[#242424] bg-[#111111] p-4 flex-1">
+            <MotionCard delay={0.25} className="p-4 flex-1">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-display text-sm font-bold text-white">
                   10 Administrative Divisions
@@ -558,9 +482,11 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                   </button>
                 )}
               </div>
-              <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[225px] overflow-y-auto pr-1">
                 {stats.divisions.map((div) => {
                   const active = selectedDivision === div.name;
+                  const bjpPct = (div.bjp / div.total) * 100;
+                  const incPct = (div.inc / div.total) * 100;
                   return (
                     <button
                       key={div.name}
@@ -589,18 +515,27 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                           )}
                         </span>
                       </div>
+                      <div className="mt-1.5 h-1 w-full rounded-full bg-[#1a1a1a] overflow-hidden flex">
+                        <div
+                          style={{ width: `${bjpPct}%` }}
+                          className="bg-[#ff8800]"
+                        />
+                        <div
+                          style={{ width: `${incPct}%` }}
+                          className="bg-[#38bdf8]"
+                        />
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </MotionCard>
           </div>
         </section>
 
         {/* Episode Pipeline + Field Ops Feeds */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Episode Pipeline Snapshot */}
-          <div className="lg:col-span-5 rounded-md border border-[#242424] bg-[#111111] p-4 space-y-3">
+          <MotionCard delay={0.28} className="lg:col-span-5 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-white">
                 Episode Pipeline Status
@@ -631,7 +566,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               {snapshot.episodes.slice(0, 4).map((ep) => (
                 <div
                   key={ep.id}
-                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2 flex items-center justify-between gap-2"
+                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2 flex items-center justify-between gap-2 hover:border-[#333] transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-medium text-white truncate">
@@ -648,10 +583,9 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                 </div>
               ))}
             </div>
-          </div>
+          </MotionCard>
 
-          {/* Ground Issues & Visits */}
-          <div className="lg:col-span-4 rounded-md border border-[#242424] bg-[#111111] p-4 space-y-3">
+          <MotionCard delay={0.32} className="lg:col-span-4 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-white">
                 Priority Issues &amp; Field Visits
@@ -667,7 +601,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               {snapshot.issues.slice(0, 3).map((iss) => (
                 <div
                   key={iss.id}
-                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2"
+                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2 hover:border-[#333] transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono-tech text-[10px] text-[#ff8800]">
@@ -692,7 +626,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               {snapshot.visits.slice(0, 1).map((vis) => (
                 <div
                   key={vis.id}
-                  className="rounded border border-[#242424] bg-[#161616] px-3 py-2"
+                  className="rounded border border-[#22c55e]/30 bg-[#22c55e]/5 px-3 py-2"
                 >
                   <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#22c55e]">
                     <span>NEXT VISIT · {vis.visit_date}</span>
@@ -705,10 +639,9 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                 </div>
               ))}
             </div>
-          </div>
+          </MotionCard>
 
-          {/* LGD Data Quality Watch */}
-          <div className="lg:col-span-3 rounded-md border border-[#242424] bg-[#111111] p-4 space-y-3">
+          <MotionCard delay={0.36} className="lg:col-span-3 p-4 space-y-3">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-[#ff8800]" />
               <h2 className="font-display text-sm font-bold text-white">
@@ -741,18 +674,18 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                 </p>
               </div>
             </div>
-          </div>
+          </MotionCard>
         </section>
 
         {/* DRILL TIER: Interactive 230-Constituency Directory Preview */}
-        <section className="rounded-md border border-[#242424] bg-[#111111] p-4 space-y-3">
+        <MotionCard delay={0.4} className="p-4 space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-bold text-white">
                 Constituency Master Index ({filteredConstituencies.length} / 230)
               </h2>
               <p className="font-mono-tech text-[11px] text-[#8a8a8a]">
-                Click any row to inspect full seat intelligence above.
+                Click any row to highlight on the Madhya Pradesh GeoJSON map.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs">
@@ -809,9 +742,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                       key={c.no}
                       onClick={() => setInspectedSeat(c)}
                       className={`cursor-pointer transition-colors ${
-                        selected
-                          ? "bg-[#ff8800]/10"
-                          : "hover:bg-[#161616]"
+                        selected ? "bg-[#ff8800]/12" : "hover:bg-[#161616]"
                       }`}
                     >
                       <td className="py-2 px-3 font-mono-tech text-[#ff8800]">
@@ -840,8 +771,8 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
                         <span
                           className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded ml-1"
                           style={{
-                            color: PARTY_COLORS[c.current_party] || "#fff",
-                            backgroundColor: "rgba(255,255,255,0.05)",
+                            color: getPartyColor(c.current_party),
+                            backgroundColor: getPartyBg(c.current_party),
                           }}
                         >
                           {c.current_party}
@@ -866,8 +797,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
             <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#8a8a8a] pt-1">
               <span>
                 Showing first 25 of {filteredConstituencies.length} matching
-                seats (use filters above or open Hour 2 Constituency Explorer for
-                full paginated drill-down).
+                seats.
               </span>
               <Link
                 href="/constituencies"
@@ -877,7 +807,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
               </Link>
             </div>
           )}
-        </section>
+        </MotionCard>
       </div>
     </AppShell>
   );

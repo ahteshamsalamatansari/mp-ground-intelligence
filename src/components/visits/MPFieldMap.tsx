@@ -31,10 +31,18 @@ export function MPFieldMap({
 }: MPFieldMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const geoLayerRef = useRef<L.LayerGroup | null>(null);
   const seatsLayerRef = useRef<L.LayerGroup | null>(null);
   const visitsLayerRef = useRef<L.LayerGroup | null>(null);
+  const onScheduleRef = useRef(onScheduleAtSeat);
+  const onSelectVisitRef = useRef(onSelectVisit);
 
-  // Initialize map once
+  useEffect(() => {
+    onScheduleRef.current = onScheduleAtSeat;
+    onSelectVisitRef.current = onSelectVisit;
+  }, [onScheduleAtSeat, onSelectVisit]);
+
+  // Initialize map once + load real MP GeoJSON polygon boundaries
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -55,13 +63,86 @@ export function MPFieldMap({
       }
     ).addTo(map);
 
+    geoLayerRef.current = L.layerGroup().addTo(map);
     seatsLayerRef.current = L.layerGroup().addTo(map);
     visitsLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    let cancelled = false;
+
+    // Fetch real Madhya Pradesh constituency & district GeoJSON polygons
+    Promise.all([
+      fetch("/geo/mp-assembly.geojson").then((r) => r.json()),
+      fetch("/geo/mp-districts.geojson").then((r) => r.json()),
+    ])
+      .then(([assemblyGeo, districtsGeo]) => {
+        if (cancelled || !geoLayerRef.current) return;
+
+        L.geoJSON(assemblyGeo, {
+          style: {
+            color: "#ff8800",
+            weight: 0.7,
+            opacity: 0.25,
+            fillColor: "#ff8800",
+            fillOpacity: 0.04,
+          },
+          onEachFeature: (feature, layer) => {
+            const acNo = Number(feature.properties?.ac_no);
+            const acName = feature.properties?.ac_name || `AC #${acNo}`;
+            const distName = feature.properties?.dist_name || "";
+
+            layer.on("mouseover", () => {
+              (layer as L.Path).setStyle({
+                fillOpacity: 0.18,
+                weight: 1.4,
+                opacity: 0.7,
+              });
+            });
+            layer.on("mouseout", () => {
+              (layer as L.Path).setStyle({
+                fillOpacity: 0.04,
+                weight: 0.7,
+                opacity: 0.25,
+              });
+            });
+
+            const container = document.createElement("div");
+            container.className = "space-y-1.5 text-xs";
+            container.innerHTML = `
+              <div style="font-weight:700;color:#fff;">#${acNo} ${acName}</div>
+              <div style="color:#9ca3af;font-size:11px;">${distName}</div>
+            `;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = "+ Plan Visit in Seat";
+            btn.style.cssText =
+              "margin-top:4px;padding:4px 8px;border-radius:4px;background:#ff8800;color:#000;font-weight:600;font-size:11px;cursor:pointer;border:none;";
+            btn.onclick = () => onScheduleRef.current(acNo);
+            container.appendChild(btn);
+
+            layer.bindPopup(container);
+          },
+        }).addTo(geoLayerRef.current);
+
+        L.geoJSON(districtsGeo, {
+          interactive: false,
+          style: {
+            color: "#ffffff",
+            weight: 1.1,
+            opacity: 0.28,
+            fillOpacity: 0,
+          },
+        }).addTo(geoLayerRef.current);
+      })
+      .catch(() => {
+        // Non-fatal if static geojson fetch fails
+      });
+
     return () => {
+      cancelled = true;
       map.remove();
       mapRef.current = null;
+      geoLayerRef.current = null;
       seatsLayerRef.current = null;
       visitsLayerRef.current = null;
     };
@@ -77,16 +158,16 @@ export function MPFieldMap({
 
     for (const c of constituencies) {
       const marker = L.circleMarker([c.lat, c.lng], {
-        radius: 4,
-        color: "#262626",
-        weight: 1,
+        radius: 3.5,
+        color: "#1a1a1a",
+        weight: 0.8,
         fillColor:
           c.current_party === "BJP"
             ? "#ff8800"
             : c.current_party === "INC"
               ? "#38bdf8"
               : "#22c55e",
-        fillOpacity: 0.45,
+        fillOpacity: 0.65,
       });
 
       const container = document.createElement("div");
@@ -100,13 +181,13 @@ export function MPFieldMap({
       btn.textContent = "+ Schedule Visit Here";
       btn.style.cssText =
         "margin-top:4px;padding:4px 8px;border-radius:4px;background:#ff8800;color:#000;font-weight:600;font-size:11px;cursor:pointer;border:none;";
-      btn.onclick = () => onScheduleAtSeat(c.no);
+      btn.onclick = () => onScheduleRef.current(c.no);
       container.appendChild(btn);
 
       marker.bindPopup(container);
       marker.addTo(layer);
     }
-  }, [constituencies, showAllSeats, onScheduleAtSeat]);
+  }, [constituencies, showAllSeats]);
 
   // Render scheduled visits layer
   useEffect(() => {
@@ -121,7 +202,7 @@ export function MPFieldMap({
       const color = VISIT_STATUS_COLOR[v.status] ?? "#ff8800";
 
       const marker = L.circleMarker([v.lat, v.lng], {
-        radius: isFocused ? 10 : 7.5,
+        radius: isFocused ? 10.5 : 8,
         color: isFocused ? "#ffffff" : "#0a0a0a",
         weight: isFocused ? 2.5 : 1.5,
         fillColor: color,
@@ -138,7 +219,7 @@ export function MPFieldMap({
       `);
 
       marker.on("click", () => {
-        onSelectVisit(v);
+        onSelectVisitRef.current(v);
       });
 
       marker.addTo(layer);
@@ -150,7 +231,7 @@ export function MPFieldMap({
         marker.openPopup();
       }
     }
-  }, [visits, focusedVisitId, onSelectVisit]);
+  }, [visits, focusedVisitId]);
 
   return (
     <div

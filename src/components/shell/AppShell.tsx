@@ -1,8 +1,10 @@
 "use client";
 
+import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { TacticalTicker } from "@/components/ui/MotionPrimitives";
 import {
   Activity,
   AlertTriangle,
@@ -159,13 +161,20 @@ export function AppShell({
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium transition-colors border ${
+              className={`relative flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium transition-colors border ${
                 active
-                  ? "bg-[#ff8800]/12 text-white border-[#ff8800]/50"
+                  ? "text-white border-[#ff8800]/50"
                   : "text-[#9ca3af] border-transparent hover:bg-[#141414] hover:text-white"
               }`}
             >
-              <span className="flex items-center gap-2.5">
+              {active && (
+                <motion.span
+                  layoutId="sidebar-active-pill"
+                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                  className="absolute inset-0 rounded-md bg-[#ff8800]/12 -z-0"
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-2.5">
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     active ? "text-[#ff8800]" : "text-[#6b7280]"
@@ -173,7 +182,7 @@ export function AppShell({
                 />
                 <span>{item.label}</span>
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="relative z-10 flex items-center gap-1.5">
                 {badgeVal !== null && (
                   <span
                     className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${
@@ -301,38 +310,48 @@ export function AppShell({
                 placeholder="Quick jump: seat #, name, district, or MLA..."
                 className="w-full h-9 rounded-md border border-[#242424] bg-[#111111] pl-9 pr-3 text-xs text-white placeholder:text-[#545454] focus:outline-none focus:border-[#ff8800] font-mono-tech"
               />
-              {searchHits.length > 0 && (
-                <div className="absolute left-0 right-0 top-10 rounded-md border border-[#242424] bg-[#111111] shadow-2xl overflow-hidden z-50">
-                  {searchHits.map((c) => (
-                    <button
-                      key={c.no}
-                      type="button"
-                      onClick={() => {
-                        setQuickQuery("");
-                        if (onSelectConstituency) {
-                          onSelectConstituency(c);
-                        } else {
-                          router.push(`/constituencies/${c.no}`);
-                        }
-                      }}
-                      className="w-full px-3 py-2 text-left text-xs hover:bg-[#1a1a1a] flex items-center justify-between border-b border-[#1c1c1c] last:border-0"
-                    >
-                      <div>
-                        <span className="font-mono-tech text-[#ff8800] mr-2">
-                          #{c.no}
+              <AnimatePresence>
+                {searchHits.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute left-0 right-0 top-10 rounded-md border border-[#242424] bg-[#111111] shadow-2xl overflow-hidden z-50"
+                  >
+                    {searchHits.map((c) => (
+                      <button
+                        key={c.no}
+                        type="button"
+                        onClick={() => {
+                          setQuickQuery("");
+                          if (onSelectConstituency) {
+                            onSelectConstituency(c);
+                          } else {
+                            router.push(`/constituencies/${c.no}`);
+                          }
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs hover:bg-[#1a1a1a] flex items-center justify-between border-b border-[#1c1c1c] last:border-0"
+                      >
+                        <div>
+                          <span className="font-mono-tech text-[#ff8800] mr-2">
+                            #{c.no}
+                          </span>
+                          <span className="font-medium text-white">
+                            {c.name}
+                          </span>
+                          <span className="text-[#8a8a8a] ml-2">
+                            {c.primary_district}
+                          </span>
+                        </div>
+                        <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                          {c.current_mla} ({c.current_party})
                         </span>
-                        <span className="font-medium text-white">{c.name}</span>
-                        <span className="text-[#8a8a8a] ml-2">
-                          {c.primary_district}
-                        </span>
-                      </div>
-                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
-                        {c.current_mla} ({c.current_party})
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
@@ -346,7 +365,27 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 bg-intel-grid p-4 lg:p-6">{children}</main>
+        <TacticalTicker
+          items={[
+            { label: "Vidhan Sabha", value: `${counts.constituencies} Seats`, accent: "#ff8800" },
+            { label: "Mandate", value: "165 BJP · 64 INC · 1 BAP", accent: "#38bdf8" },
+            { label: "LGD Grid", value: "55 Districts · 29 Lok Sabha · 57,502 Villages" },
+            { label: "Ground Issues", value: `${counts.issues} Active`, accent: "#ef4444" },
+            { label: "Story Leads", value: `${counts.stories} Tracked`, accent: "#38bdf8" },
+            { label: "Field Visits", value: `${counts.visits} Scheduled`, accent: "#22c55e" },
+            { label: "Pipeline", value: `${counts.episodes} Episodes`, accent: "#ff8800" },
+          ]}
+        />
+
+        <motion.main
+          key={pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="flex-1 bg-intel-grid p-4 lg:p-6"
+        >
+          {children}
+        </motion.main>
       </div>
     </div>
   );

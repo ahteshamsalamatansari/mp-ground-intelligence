@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { MPMiniSeatMap } from "@/components/map/MPGeoMap";
 import { AppShell } from "@/components/shell/AppShell";
 import {
   getPartyBg,
@@ -185,12 +187,15 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-xs">
+            <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+              <div className="w-56">
+                <MPMiniSeatMap seat={c} />
+              </div>
               <a
                 href={osmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#242424] bg-[#0a0a0a] font-mono-tech text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
               >
                 <MapPin className="h-3.5 w-3.5 text-[#ff8800]" />
                 {c.lat.toFixed(4)}°N, {c.lng.toFixed(4)}°E
@@ -302,10 +307,14 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   </span>
                 </div>
                 <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
-                  <div
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{
+                      width: `${Math.min(100, c.winner_pct_2023 ?? 0)}%`,
+                    }}
+                    transition={{ duration: 0.7, ease: "easeOut" }}
                     className="h-full rounded-full"
                     style={{
-                      width: `${Math.min(100, c.winner_pct_2023 ?? 0)}%`,
                       backgroundColor: getPartyColor(c.winner_party_2023),
                     }}
                   />
@@ -334,10 +343,14 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
-                    <div
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{
+                        width: `${Math.min(100, c.runner_up_pct_2023 ?? 0)}%`,
+                      }}
+                      transition={{ duration: 0.7, delay: 0.12, ease: "easeOut" }}
                       className="h-full rounded-full opacity-80"
                       style={{
-                        width: `${Math.min(100, c.runner_up_pct_2023 ?? 0)}%`,
                         backgroundColor: getPartyColor(c.runner_up_party_2023),
                       }}
                     />

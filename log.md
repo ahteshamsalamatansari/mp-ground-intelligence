@@ -101,3 +101,15 @@ Timezone: **IST (+05:30)**
   - Production URL: `https://mp-ground-intelligence.vercel.app`
 - **Live Verification (`12:59:15 IST`):** `vercel curl /api/health --deployment https://mp-ground-intelligence.vercel.app` returned `{"status":"ok","app":"mp-ground-intelligence","supabaseConfigured":false,"openAiConfigured":false,"datasetCounts":{"constituencies":230,"districts":55,"lokSabhaSeats":29}}`.
 - **Optional Next Step:** Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `OPENAI_API_KEY` in Vercel Project Settings → Environment Variables when ready for live Supabase DB persistence.
+
+### `2026-12-17 13:08:14 – 13:13:07 IST` · UI Overhaul: Real MP GeoJSON Maps & Motion Graphics
+- **Action:** Downloaded and simplified official Madhya Pradesh GeoJSON boundaries, installed `motion`, and upgraded the entire UI with motion graphics, tactical map layers, and animated data visualizations.
+- **Map Data & Assets:**
+  - `public/geo/mp-districts.geojson` (`178 KB`, `52` district polygons from `udit-001/india-maps-data`)
+  - `public/geo/mp-assembly.geojson` (`569 KB`, `226` Vidhan Sabha constituency polygons from `datta07/INDIAN-SHAPEFILES`)
+  - `src/data/mp-map-paths.json` (`493 KB`, aspect-corrected SVG paths for instant zero-flash rendering)
+- **Motion & Map Components:**
+  - Installed `motion` (`motion/react`) and added glassmorphic card depth, ambient radial grid glow, animated radar sweep, and live telemetry ticker (`src/app/globals.css`, `src/components/ui/MotionPrimitives.tsx`).
+  - `src/components/map/MPGeoMap.tsx` — Interactive GeoJSON MP map with 3 layer modes (`Mandate`, `SC/ST/GEN`, `Ground Ops`), radar sweep, zoom/reset/expand controls, pulsing active-ops beacons, animated hover dossier, plus `MPMiniSeatMap` locator for every constituency dossier.
+  - Updated `src/components/shell/AppShell.tsx` (spring sidebar active pill, live ticker, route entrance transitions), `src/components/dashboard/CommandOverview.tsx` (animated KPI counters, animated party mandate bar, real GeoJSON map), `src/components/constituencies/ConstituencyProfile.tsx` (`MPMiniSeatMap` + animated vote bars), and `src/components/visits/MPFieldMap.tsx` (real GeoJSON assembly & district polygon overlays inside Leaflet).
+- **Verification (`13:12:55 – 13:13:07 IST`):** `npx tsc --noEmit`, `npm run lint`, `npm run build`, and `node scripts/smoke-test.mjs` + GeoJSON static checks (`200`) all passed.
