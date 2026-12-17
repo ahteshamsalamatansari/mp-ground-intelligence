@@ -91,3 +91,13 @@ Timezone: **IST (+05:30)**
   - `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`13/13` static/partial pages compiled).
   - Live production smoke test (`node scripts/smoke-test.mjs` against `next start -p 3099`): all 10 page routes (`/` through `/pipeline` + `/constituencies/1,62,230`) returned `200`, and `/api/health`, `/api/ai/script-brief`, `/api/ops/issues` (`POST`/`PATCH`/`DELETE`), and `/api/constituencies/1/notes` (`PATCH`) all passed.
 - **Pending User Action:** Add Supabase credentials in `.env.local`, run `supabase/migrations/001_initial_schema.sql` + `npm run seed:supabase`, and deploy to Vercel.
+
+### `2026-12-17 12:55:54 – 12:59:15 IST` · GitHub Push & Vercel Production Deployment
+- **GitHub Repository:** `https://github.com/ahteshamsalamatansari/mp-ground-intelligence` (branch `main`, commit `b102a27` — 49 files).
+- **Updated `.gitignore`:** Added `!.env.example` and excluded `*.xlsx`.
+- **Vercel Production Deployment:**
+  - Project: `ahteshams-projects-ed47e6cb/mp-ground-intelligence` (linked to GitHub repo)
+  - Deployment ID: `dpl_CeDjkcc2kqkodf9n8mh1jP6yHceH` (`readyState: READY`)
+  - Production URL: `https://mp-ground-intelligence.vercel.app`
+- **Live Verification (`12:59:15 IST`):** `vercel curl /api/health --deployment https://mp-ground-intelligence.vercel.app` returned `{"status":"ok","app":"mp-ground-intelligence","supabaseConfigured":false,"openAiConfigured":false,"datasetCounts":{"constituencies":230,"districts":55,"lokSabhaSeats":29}}`.
+- **Optional Next Step:** Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `OPENAI_API_KEY` in Vercel Project Settings → Environment Variables when ready for live Supabase DB persistence.
