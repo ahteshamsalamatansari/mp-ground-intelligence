@@ -1,0 +1,1040 @@
+{
+ "Agar-Malwa": {
+  "portal": "https://agarmalwa.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Sher Singh Meena",
+   "email": "dmagarmalwa@nic.in",
+   "phone": null,
+   "source": "https://agarmalwa.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Dilip Kumar Soni",
+   "email": "spagarmp@gmail.com",
+   "phone": null,
+   "source": "https://agarmalwa.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Bhurla Singh Solanki",
+   "email": "ceozpaga@mp.gov.in",
+   "phone": null,
+   "source": "https://agarmalwa.nic.in/en/whos-who/"
+  }
+ },
+ "Alirajpur": {
+  "portal": "https://alirajpur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Neetu Mathur",
+   "email": "dmalirajpur@mp.gov.in",
+   "phone": null,
+   "source": "https://alirajpur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Samar Verma",
+   "email": "sp_alirajpur@mppolice.gov.in",
+   "phone": null,
+   "source": "https://alirajpur.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Anuppur": {
+  "portal": "https://anuppur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ratnakar Jha",
+   "email": "dmanuppur@nic.in",
+   "phone": null,
+   "source": "https://anuppur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Vikrant Murab",
+   "email": "sp_anuppur@mppolice.gov.in",
+   "phone": null,
+   "source": "https://anuppur.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Archana Kumari",
+   "email": "ceozpanu@mp.gov.in",
+   "phone": null,
+   "source": "https://anuppur.nic.in/en/whos-who/"
+  }
+ },
+ "Ashoknagar": {
+  "portal": "https://ashoknagar.nic.in/en/who-is-who/",
+  "collector": {
+   "name": "Saket Malviya",
+   "email": "dmashoknagar@nic.in",
+   "phone": null,
+   "source": "https://ashoknagar.nic.in/en/who-is-who/"
+  },
+  "sp": {
+   "name": "Rajiv Kumar Mishra",
+   "email": "sp_ashoknagar@mppolice.gov.in",
+   "phone": null,
+   "source": "https://ashoknagar.nic.in/en/who-is-who/"
+  },
+  "zpCeo": null
+ },
+ "Balaghat": {
+  "portal": "https://balaghat.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Aditya Singh",
+   "email": "dmbalaghat@nic.in",
+   "phone": null,
+   "source": "https://balaghat.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Malay Jain",
+   "email": "sp_balaghat@mppolice.gov.in",
+   "phone": null,
+   "source": "https://balaghat.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Barwani": {
+  "portal": "https://barwani.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Jayati Singh",
+   "email": "dmbarwani@nic.in",
+   "phone": null,
+   "source": "https://barwani.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Padmavilochan Shukla",
+   "email": "spbarwani@mppolice.gov.in",
+   "phone": null,
+   "source": "https://barwani.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Betul": {
+  "portal": "https://betul.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Saurabh Sanjay Sonawane",
+   "email": "dmbetul@nic.in",
+   "phone": null,
+   "source": "https://betul.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Amit Saxena",
+   "email": "sp_betul@mppolice.gov.in",
+   "phone": null,
+   "source": "https://betul.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Ganesh Kumar Jaiswal",
+   "email": "ceozpbet@mp.gov.in",
+   "phone": null,
+   "source": "https://betul.nic.in/en/whos-who/"
+  }
+ },
+ "Bhind": {
+  "portal": "https://bhind.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Pavan Kumar Jain",
+   "email": "dmbhind@nic.in",
+   "phone": null,
+   "source": "https://bhind.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Suraj Verma",
+   "email": "spbhind@mppolice.gov.in",
+   "phone": null,
+   "source": "https://bhind.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Veer Singh Chauhan",
+   "email": "ceozpbhi@nic.in",
+   "phone": null,
+   "source": "https://bhind.nic.in/en/whos-who/"
+  }
+ },
+ "Bhopal": {
+  "portal": "https://bhopal.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Priyank Mishra",
+   "email": "dmbhopal@nic.in",
+   "phone": null,
+   "source": "https://bhopal.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sanjay Kumar",
+   "source": "https://www.thehitavada.com/Encyc/2026/1/30/sanjay-kumar-appointed-new-bhopal-police-commissioner.html",
+   "note": "Commissioner of Police (commissionerate system — no district SP). Appointed Jan 2026."
+  },
+  "zpCeo": {
+   "name": "Ila Tiwari",
+   "email": null,
+   "phone": null,
+   "source": "https://bhopal.nic.in/en/whos-who/"
+  }
+ },
+ "Burhanpur": {
+  "portal": "https://burhanpur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Vivek Kumar",
+   "email": "dmburhanpur@nic.in",
+   "phone": "07325241000",
+   "source": "https://burhanpur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Ashutosh Bagri",
+   "email": "sp_burhanpur@mppolice.gov.in",
+   "phone": "07325242100",
+   "source": "https://burhanpur.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Srijan Varma",
+   "email": "zpbpr@rediffmail.com",
+   "phone": "07325242176",
+   "source": "https://burhanpur.nic.in/en/whos-who/"
+  }
+ },
+ "Chhatarpur": {
+  "portal": "https://chhatarpur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Mrinal Meena",
+   "email": "dmchhatarpur@nic.in",
+   "phone": "7701072700",
+   "source": "https://chhatarpur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Rajat Saklecha",
+   "source": "https://dainikagnipath.com/mp-ips-transfer-list-2026-62-officers-sp-changed/",
+   "note": "Posted in the May 2026 IPS list; not listed on the district portal."
+  },
+  "zpCeo": {
+   "name": "Namah Shivay Arjariya",
+   "email": "ceozpcha@mp.gov.in",
+   "phone": "9425744385",
+   "source": "https://chhatarpur.nic.in/en/whos-who/"
+  }
+ },
+ "Chhindwara": {
+  "portal": "https://chhindwara.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Harendra Narayan",
+   "email": "dmchhindwara@nic.in",
+   "phone": "07162-242302",
+   "source": "https://chhindwara.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Ajay Pandey",
+   "email": "sp_chhindawara@mppolice.gov.in",
+   "phone": "07162-242304",
+   "source": "https://chhindwara.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Damoh": {
+  "portal": "https://damoh.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Pratap Narayan Yadav",
+   "email": "dmdamoh@nic.in",
+   "phone": null,
+   "source": "https://damoh.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Anand Kaladagi",
+   "email": "sp_damoh@mppolice.gov.in",
+   "phone": null,
+   "source": "https://damoh.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Pravin Phulpagare",
+   "email": "ceozpdam@mp.gov.in",
+   "phone": null,
+   "source": "https://damoh.nic.in/en/whos-who/"
+  }
+ },
+ "Datia": {
+  "portal": "https://datia.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Swapnil Wankhade",
+   "email": "dmdatia@nic.in",
+   "phone": null,
+   "source": "https://datia.nic.in/en/whos-who/"
+  },
+  "sp": null,
+  "zpCeo": {
+   "name": "Akshay Kumar Temrawal",
+   "email": "ceozpdat@mp.gov.in",
+   "phone": null,
+   "source": "https://datia.nic.in/en/whos-who/"
+  }
+ },
+ "Dewas": {
+  "portal": "https://dewas.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Neha Meena",
+   "email": "dmdewas@nic.in",
+   "phone": null,
+   "source": "https://dewas.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Aditya Mishra",
+   "email": "spdewas07272@gmail.com",
+   "phone": null,
+   "source": "https://dewas.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Naveet Kumar Dhurve",
+   "email": "ceozpdew@mp.gov.in",
+   "phone": null,
+   "source": "https://dewas.nic.in/en/whos-who/"
+  }
+ },
+ "Dhar": {
+  "portal": "https://dhar.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rajeev Ranjan Meena",
+   "email": "dmdhar@nic.in",
+   "phone": null,
+   "source": "https://dhar.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sachin Sharma",
+   "email": "spodha@mp.gov.in",
+   "phone": null,
+   "source": "https://dhar.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Akhilesh Kumar Jain",
+   "email": "ceozpdha@mp.gov.in",
+   "phone": null,
+   "source": "https://dhar.nic.in/en/whos-who/"
+  }
+ },
+ "Dindori": {
+  "portal": "https://dindori.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Anju Pawan Bhadoria",
+   "source": "https://navbharatlive.com/madhya-pradesh/dindori",
+   "note": "Named as Collector in Aug 2026 reporting; the district portal lists the post without a name."
+  },
+  "sp": null,
+  "zpCeo": null
+ },
+ "Guna": {
+  "portal": "https://guna.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Kishore Kumar Kanyal",
+   "email": "dmguna@nic.in",
+   "phone": null,
+   "source": "https://guna.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Hitika Vasal",
+   "email": "sp_guna@mppolice.gov.in",
+   "phone": null,
+   "source": "https://guna.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Gwalior": {
+  "portal": "https://gwalior.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ruchika Chauhan",
+   "email": null,
+   "phone": "751-2446200",
+   "source": "https://gwalior.nic.in/en/whos-who/"
+  },
+  "sp": null,
+  "zpCeo": {
+   "name": "Sojan Singh Rawat",
+   "email": null,
+   "phone": "0751-2340342",
+   "source": "https://gwalior.nic.in/en/whos-who/"
+  }
+ },
+ "Harda": {
+  "portal": "https://harda.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Kumar Satyam",
+   "email": "dmharda@mp.gov.in",
+   "phone": null,
+   "source": "https://harda.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Ankit Jaiswal",
+   "source": "https://www.bhopalsamachar.com/2026/10/mp-ips-transfer-list-news.html",
+   "note": "Oct 2026 IPS order; the district portal still shows the previous SP (Shashank)."
+  },
+  "zpCeo": {
+   "name": "Narottam Prasad Bhargava",
+   "email": null,
+   "phone": null,
+   "source": "https://harda.nic.in/en/whos-who/"
+  }
+ },
+ "Indore": {
+  "portal": "https://indore.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Shivam Verma",
+   "email": "dmindore@nic.in",
+   "phone": null,
+   "source": "https://indore.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Santosh Kumar Singh",
+   "source": "https://www.freepressjournal.in/amp/ujjain/ips-santosh-singh-is-the-new-police-commissioner-of-indore-rakesh-gupta-made-cm-mohan-yadavs-osd",
+   "note": "Commissioner of Police (commissionerate system — no district SP). Last confirmed appointment report: Oct 2024."
+  },
+  "zpCeo": {
+   "name": "Himanshu Prajapati",
+   "email": "ceozpind@mp.gov.in",
+   "phone": null,
+   "source": "https://indore.nic.in/en/whos-who/"
+  }
+ },
+ "Jabalpur": {
+  "portal": "https://jabalpur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Arun Kumar Vishwakarma",
+   "source": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/mp-ias-transfer-11-collectors-changed-key-appointments/article-38513",
+   "note": "Oct 2026 IAS order; the district portal still shows the previous Collector (Raghvendra Singh)."
+  },
+  "sp": {
+   "name": "Sampat Upadhyay",
+   "email": null,
+   "phone": "761-2676333",
+   "source": "https://jabalpur.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Abhishek Gehlot",
+   "email": "ceozpjab@mp.gov.in",
+   "phone": "0761-2624860",
+   "source": "https://jabalpur.nic.in/en/whos-who/"
+  }
+ },
+ "Jhabua": {
+  "portal": "https://jhabua.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Yogesh Tukaram Bharsat",
+   "email": "dmjhabua@nic.in",
+   "phone": null,
+   "source": "https://jhabua.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Devendra Kumar Patidar",
+   "email": "jhabua.sp@gmail.com",
+   "phone": null,
+   "source": "https://jhabua.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Jitendra Singh Chouhan",
+   "email": "ceozpjha@mp.gov.in",
+   "phone": null,
+   "source": "https://jhabua.nic.in/en/whos-who/"
+  }
+ },
+ "Katni": {
+  "portal": "https://katni.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ashish Tiwari",
+   "email": null,
+   "phone": null,
+   "source": "https://katni.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Abhinay Vishwakarma",
+   "email": null,
+   "phone": null,
+   "source": "https://katni.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Harsimranpreet Kaur",
+   "email": null,
+   "phone": null,
+   "source": "https://katni.nic.in/en/whos-who/"
+  }
+ },
+ "Khandwa (East Nimar)": {
+  "portal": "https://khandwa.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rishav Gupta",
+   "email": "dmkhandwa@nic.in",
+   "phone": "+91-733-2224153",
+   "source": "https://khandwa.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Agam Jain",
+   "email": "spokhd@nic.in",
+   "phone": "+91-733-2222100",
+   "source": "https://khandwa.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Khargone (West Nimar)": {
+  "portal": "https://khargone.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Guru Prasad",
+   "email": "dmkhargone@nic.in",
+   "phone": null,
+   "source": "https://khargone.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Ravindra Verma",
+   "email": "sp_khargone@mppolice.gov.in",
+   "phone": null,
+   "source": "https://khargone.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Milind Kumar Nagdeve",
+   "email": "ceozpkhr@mp.nic.in",
+   "phone": null,
+   "source": "https://khargone.nic.in/en/whos-who/"
+  }
+ },
+ "Maihar": {
+  "portal": "https://maihar.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Bidisha Mukherjee",
+   "email": "dm.maihar@mp.gov.in",
+   "phone": null,
+   "source": "https://maihar.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Avdesh Pratap Singh",
+   "email": null,
+   "phone": null,
+   "source": "https://maihar.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Mandla": {
+  "portal": "https://mandla.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rahul Namdev Dhote",
+   "email": "dmmandla@nic.in",
+   "phone": null,
+   "source": "https://mandla.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Rajesh Raghuwanshi",
+   "email": "sp_mandla@mppolice.gov.in",
+   "phone": null,
+   "source": "https://mandla.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Shashwat Singh Meena",
+   "email": "ceozpmal@mp.gov.in",
+   "phone": null,
+   "source": "https://mandla.nic.in/en/whos-who/"
+  }
+ },
+ "Mandsaur": {
+  "portal": "https://mandsaur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Divyank Singh",
+   "email": "dmmandsaur@nic.in",
+   "phone": "07422-235260",
+   "source": "https://mandsaur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Vinod Kumar Meena",
+   "email": "sp_office@mppolice.gov.in",
+   "phone": "07422-255050",
+   "source": "https://mandsaur.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Anukool Jain",
+   "email": "ceozpmas@mp.gov.in",
+   "phone": "07422-223923",
+   "source": "https://mandsaur.nic.in/en/whos-who/"
+  }
+ },
+ "Mauganj": {
+  "portal": "https://mauganj.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rajesh Kumar Ogre",
+   "source": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/mp-ias-transfer-11-collectors-changed-key-appointments/article-38513",
+   "note": "Oct 2026 IAS order; the district portal still shows the previous Collector (Sanjay Kumar Jain)."
+  },
+  "sp": {
+   "name": "Dileep Kumar Soni",
+   "email": null,
+   "phone": null,
+   "source": "https://mauganj.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Morena": {
+  "portal": "https://morena.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Lokesh Kumar Jangid",
+   "email": "dmmorena@nic.in",
+   "phone": "07532223500",
+   "source": "https://morena.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Dharmraj Meena",
+   "source": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/mp-ips-transfers-62-officers-moved-19-district-sps-changed/article-17724",
+   "note": "Posted in the May 2026 IPS list; not listed on the district portal."
+  },
+  "zpCeo": null
+ },
+ "Narmadapuram": {
+  "portal": "https://narmadapuram.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ashish Vashishth",
+   "email": "dmhoshangabad@nic.in",
+   "phone": "07574-252800",
+   "source": "https://narmadapuram.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Deepak Kumar Shukla",
+   "source": "https://www.bhopalsamachar.com/2026/10/mp-ips-transfer-list-news.html",
+   "note": "Oct 2026 IPS order; the district portal still shows the previous SP (Saikrishna S. Thota)."
+  },
+  "zpCeo": {
+   "name": "Himanshu Jain",
+   "email": "ceozphos@mp.gov.in",
+   "phone": "07574-252045",
+   "source": "https://narmadapuram.nic.in/en/whos-who/"
+  }
+ },
+ "Narsimhapur": {
+  "portal": "https://narsinghpur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rajni Singh",
+   "email": "dmnarsinghpur@nic.in",
+   "phone": "07792-230900",
+   "source": "https://narsinghpur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Dr. Rishikesh Meena",
+   "email": "sp_narsinghpur@mppolice.gov.in",
+   "phone": "07792-230941",
+   "source": "https://narsinghpur.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Neemuch": {
+  "portal": "https://neemuch.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Himanshu Chandra",
+   "email": "dmneemuch@nic.in",
+   "phone": null,
+   "source": "https://neemuch.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Rajesh Vyas",
+   "source": "https://neemuch.mppolice.gov.in/",
+   "note": "Named on the Neemuch Police site and May 2026 reporting."
+  },
+  "zpCeo": {
+   "name": "Aman Vaishnav",
+   "email": "ceozpnee@mp.gov.in",
+   "phone": "07423-230288",
+   "source": "https://neemuch.nic.in/en/whos-who/"
+  }
+ },
+ "Niwari": {
+  "portal": "https://niwari.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Jamuna Bhide",
+   "email": "dmniwari-mp@mp.gov.in",
+   "phone": null,
+   "source": "https://niwari.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Dr. Ray Singh Narwaria",
+   "email": "sp_niwari@mppolice.gov.in",
+   "phone": null,
+   "source": "https://niwari.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Rohan Saxena",
+   "email": "ceozp-niw@mp.gov.in",
+   "phone": null,
+   "source": "https://niwari.nic.in/en/whos-who/"
+  }
+ },
+ "Pandhurna": {
+  "portal": "https://pandhurna.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Neeraj Kumar Vashishtha",
+   "email": "dm.pandhurna@mp.gov.in",
+   "phone": null,
+   "source": "https://pandhurna.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Vidita Dagar",
+   "email": "sp_pandhurna@mppolice.gov.in",
+   "phone": null,
+   "source": "https://pandhurna.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ },
+ "Panna": {
+  "portal": "https://panna.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Harsh Singh",
+   "email": "dmpanna@nic.in",
+   "phone": null,
+   "source": "https://panna.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Satyasachi Saraf",
+   "source": "https://www.bhopalsamachar.com/2026/10/mp-ips-transfer-list-news.html",
+   "note": "Oct 2026 IPS order; the district portal still shows the previous SP (Nivedita Naidu)."
+  },
+  "zpCeo": {
+   "name": "Umrao Singh Maravi",
+   "email": "ceozppan@mp.gov.in",
+   "phone": null,
+   "source": "https://panna.nic.in/en/whos-who/"
+  }
+ },
+ "Raisen": {
+  "portal": "https://raisen.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rohit Sissoniya",
+   "email": "dmraisen@nic.in",
+   "phone": "07482223201",
+   "source": "https://raisen.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Ashutosh Gupta",
+   "email": "sp_raisen@mppolice.gov.in",
+   "phone": "07482-223204",
+   "source": "https://raisen.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Kamal Solanki",
+   "email": "ceozprai@mp.gov.in",
+   "phone": "07482223212",
+   "source": "https://raisen.nic.in/en/whos-who/"
+  }
+ },
+ "Rajgarh": {
+  "portal": "https://rajgarh.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Girish Kumar Mishra",
+   "email": "dmrajgarh@nic.in",
+   "phone": null,
+   "source": "https://rajgarh.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Amit Tolani",
+   "email": "sporaj@nic.in",
+   "phone": null,
+   "source": "https://rajgarh.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Ichchhit Garhpale",
+   "email": "ceozpraj-mp@nic.in",
+   "phone": null,
+   "source": "https://rajgarh.nic.in/en/whos-who/"
+  }
+ },
+ "Ratlam": {
+  "portal": "https://ratlam.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ajay Katesaria",
+   "email": null,
+   "phone": "07412-270400",
+   "source": "https://ratlam.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Amit Kumar",
+   "email": null,
+   "phone": "07412-270460",
+   "source": "https://ratlam.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Vaishali Jain",
+   "email": null,
+   "phone": "07412-270404",
+   "source": "https://ratlam.nic.in/en/whos-who/"
+  }
+ },
+ "Rewa": {
+  "portal": "https://rewa.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Narendra Kumar Suryavanshi",
+   "email": "dmrewa@mp.nic.in",
+   "phone": null,
+   "source": "https://rewa.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Gurukaran Singh",
+   "source": "https://english.dainikjagranmpcg.com/states/madhya-pradesh/mp-ips-transfers-62-officers-moved-19-district-sps-changed/article-17724",
+   "note": "Posted in the May 2026 IPS list; not listed on the district portal."
+  },
+  "zpCeo": {
+   "name": "Srushti Deshmukh Gowda",
+   "email": "ceozprew@mp.gov.in",
+   "phone": null,
+   "source": "https://rewa.nic.in/en/whos-who/"
+  }
+ },
+ "Sagar": {
+  "portal": "https://sagar.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dilip Kumar Yadav",
+   "email": "dmsagar@nic.in",
+   "phone": "07582-221900",
+   "source": "https://sagar.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sanjeev Kumar Sinha",
+   "email": "spsgr@mp.gov.in",
+   "phone": "07582267745",
+   "source": "https://sagar.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Jagdish Kumar Gome",
+   "email": "ceozpsagar@mp.gov.in",
+   "phone": "07582-222944",
+   "source": "https://sagar.nic.in/en/whos-who/"
+  }
+ },
+ "Satna": {
+  "portal": "https://satna.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Satish Kumar S",
+   "email": "dmsatna@nic.in",
+   "phone": null,
+   "source": "https://satna.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Hansraj Singh",
+   "email": "sposat@mp.gov.in",
+   "phone": null,
+   "source": "https://satna.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Sapna Tripathi",
+   "email": "ceozpsat@mp.gov.in",
+   "phone": null,
+   "source": "https://satna.nic.in/en/whos-who/"
+  }
+ },
+ "Sehore": {
+  "portal": "https://sehore.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Balaguru K.",
+   "email": null,
+   "phone": "07562-227766",
+   "source": "https://sehore.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sonakshi Saxena",
+   "source": "https://mpmediapoint.com/sehore-new-sp-sonakshi-saxena-took-charge/",
+   "note": "Took charge May 2026 per local reporting; not listed on the district portal."
+  },
+  "zpCeo": null
+ },
+ "Seoni": {
+  "portal": "https://seoni.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Anju Arun Kumar",
+   "email": "dmseoni@nic.in",
+   "phone": null,
+   "source": "https://seoni.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Krishna Lalchandani",
+   "email": "sposeo@mp.gov.in",
+   "phone": null,
+   "source": "https://seoni.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Anjali Shah",
+   "email": "ceozpseo@mp.gov.in",
+   "phone": null,
+   "source": "https://seoni.nic.in/en/whos-who/"
+  }
+ },
+ "Shahdol": {
+  "portal": "https://shahdol.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Parth Jaiswal",
+   "email": "dmshahdol@nic.in",
+   "phone": null,
+   "source": "https://shahdol.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Priyanka Shukla",
+   "source": "https://www.thehawk.in/news/india/mp-govt-transfers-12-ips-officers-reshuffles-police-administration",
+   "note": "Posted July 2026 per reporting; not listed on the district portal."
+  },
+  "zpCeo": null
+ },
+ "Shajapur": {
+  "portal": "https://shajapur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Dr. Parikshit Sanjayrao Zade",
+   "email": null,
+   "phone": "07364-226500",
+   "source": "https://shajapur.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sanjay Kumar Agrawal",
+   "source": "https://www.thehawk.in/news/india/mp-govt-transfers-12-ips-officers-reshuffles-police-administration",
+   "note": "Posted July 2026 per reporting; not listed on the district portal."
+  },
+  "zpCeo": {
+   "name": "Shailendra Singh Solanki",
+   "email": null,
+   "phone": "7999479110",
+   "source": "https://shajapur.nic.in/en/whos-who/"
+  }
+ },
+ "Sheopur": {
+  "portal": "https://sheopur.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Sheela Dahima",
+   "email": "dmsheopur@nic.in",
+   "phone": null,
+   "source": "https://sheopur.nic.in/en/whos-who/"
+  },
+  "sp": null,
+  "zpCeo": {
+   "name": "Kartikeya Jaiswal",
+   "email": null,
+   "phone": null,
+   "source": "https://sheopur.nic.in/en/whos-who/"
+  }
+ },
+ "Shivpuri": {
+  "portal": "https://shivpuri.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Arpit Verma",
+   "email": "dmshivpuri@nic.in",
+   "phone": "07492-233700",
+   "source": "https://shivpuri.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Yangchen Dolkar Bhutia",
+   "source": "https://shivpuri.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Vijay Raj",
+   "email": "ceozpshi@mp.gov.in",
+   "phone": "07492-233249",
+   "source": "https://shivpuri.nic.in/en/whos-who/"
+  }
+ },
+ "Sidhi": {
+  "portal": "https://sidhi.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Vikas Mishra",
+   "email": "dmsidhi@nic.in",
+   "phone": null,
+   "source": "https://sidhi.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Santosh Kori",
+   "email": "sp_sidhi@mppolice.gov.in",
+   "phone": null,
+   "source": "https://sidhi.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Saumya Anand",
+   "email": "ceozpsid@mp.gov.in",
+   "phone": null,
+   "source": "https://sidhi.nic.in/en/whos-who/"
+  }
+ },
+ "Singrauli": {
+  "portal": "https://singrauli.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Ankit Asthana",
+   "email": "dmsingrauli@mp.gov.in",
+   "phone": null,
+   "source": "https://singrauli.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Shiyaz K.M.",
+   "email": "sp_singrauli@mppolice.gov.in",
+   "phone": null,
+   "source": "https://singrauli.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Sangh Priy",
+   "email": "ceozpsin@mp.gov.in",
+   "phone": null,
+   "source": "https://singrauli.nic.in/en/whos-who/"
+  }
+ },
+ "Tikamgarh": {
+  "portal": "https://tikamgarh.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Vivek Shrotriya",
+   "email": "dmtikamgarh@nic.in",
+   "phone": null,
+   "source": "https://tikamgarh.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Sudheer Kumar Agrawal",
+   "email": "sp_tikamgarh@mppolice.gov.in",
+   "phone": null,
+   "source": "https://tikamgarh.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Vishal Dhakad",
+   "email": "ceozptik@mp.gov.in",
+   "phone": null,
+   "source": "https://tikamgarh.nic.in/en/whos-who/"
+  }
+ },
+ "Ujjain": {
+  "portal": "https://ujjain.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Raushan Kumar Singh",
+   "email": "dmujjain@nic.in",
+   "phone": null,
+   "source": "https://ujjain.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Pradeep Sharma",
+   "email": "sp_ujjian@mppolice.gov.in",
+   "phone": null,
+   "source": "https://ujjain.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Shreyans Kumat",
+   "email": "ceozpujj@mp.gov.in",
+   "phone": null,
+   "source": "https://ujjain.nic.in/en/whos-who/"
+  }
+ },
+ "Umaria": {
+  "portal": "https://umaria.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Rakhi Sahay",
+   "email": "dmumaria@nic.in",
+   "phone": "07653-222600",
+   "source": "https://umaria.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Vijay Bhagwani",
+   "email": "sp_umaria@mppolice.gov.in",
+   "phone": "9425020124",
+   "source": "https://umaria.nic.in/en/whos-who/"
+  },
+  "zpCeo": {
+   "name": "Abhay Singh Oharia",
+   "email": "ceozpuma@mp.gov.in",
+   "phone": "07653-222968",
+   "source": "https://umaria.nic.in/en/whos-who/"
+  }
+ },
+ "Vidisha": {
+  "portal": "https://vidisha.nic.in/en/whos-who/",
+  "collector": {
+   "name": "Anshul Gupta",
+   "email": "dmvidisha@nic.in",
+   "phone": null,
+   "source": "https://vidisha.nic.in/en/whos-who/"
+  },
+  "sp": {
+   "name": "Rohit Kashwani",
+   "email": "sp_vidisha@mppolice.gov.in",
+   "phone": null,
+   "source": "https://vidisha.nic.in/en/whos-who/"
+  },
+  "zpCeo": null
+ }
+}

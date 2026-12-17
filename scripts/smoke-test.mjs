@@ -28,6 +28,9 @@ async function main() {
   await checkPage("/districts?d=Sheopur", "Sheopur");
   await checkPage("/reports", "Reports &amp; Analytics");
   await checkPage("/settings", "Settings");
+  await checkPage("/travel", "Belt Travel Plan");
+  await checkPage("/administration", "Who&#x27;s Who");
+  await checkPage("/administration?d=Burhanpur", "Who&#x27;s Who");
   await checkPage("/issues?new=1", "Issues Tracker");
 
   // 2. Health API

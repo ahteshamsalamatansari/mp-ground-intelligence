@@ -3,9 +3,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertTriangle, ArrowUpRight, Info, MapPin, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Info, Landmark, MapPin, Sparkles } from "lucide-react";
 import { MPDistrictMap } from "@/components/map/MPGeoMap";
 import { Badge, EmptyState, PageHeader, SEVERITY_TONE, SearchInput, SectionCard, SourceModeBadge, VISIT_STATUS_TONE } from "@/components/ui/primitives";
+import { COMMISSIONERATE_DISTRICTS, DISTRICT_ADMIN } from "@/lib/administration";
 import { DISTRICTS_WITHOUT_BOUNDARY, getPartyBg, getPartyColor } from "@/lib/constituency-utils";
 import { useOpsData } from "@/lib/hooks/useOpsData";
 import type { Constituency, DashboardSnapshot } from "@/types/mp-intel";
@@ -180,6 +181,32 @@ export function DistrictExplorer({ snapshot, initialDistrict }: { snapshot: Dash
                       </div>
                     ))}
                   </dl>
+                  {DISTRICT_ADMIN[district.name] && (
+                    <div className="mt-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-fg">
+                          <Landmark className="h-3.5 w-3.5 text-fg-subtle" /> Administration
+                        </span>
+                        <Link href={`/administration?d=${encodeURIComponent(district.name)}`} className="text-[12px] font-medium text-accent-ink hover:underline">
+                          Who&rsquo;s who →
+                        </Link>
+                      </div>
+                      <dl className="mt-1.5 grid gap-x-4 gap-y-1 text-[12.5px] sm:grid-cols-3">
+                        {(
+                          [
+                            ["Collector", DISTRICT_ADMIN[district.name].collector?.name],
+                            [COMMISSIONERATE_DISTRICTS.has(district.name) ? "Police Commissioner" : "SP", DISTRICT_ADMIN[district.name].sp?.name],
+                            ["CEO, Zila Panchayat", DISTRICT_ADMIN[district.name].zpCeo?.name],
+                          ] as Array<[string, string | undefined]>
+                        ).map(([k, v]) => (
+                          <div key={k} className="min-w-0">
+                            <dt className="text-[11px] text-fg-muted">{k}</dt>
+                            <dd className="truncate font-medium text-fg">{v ?? <span className="font-normal text-fg-subtle">Not listed</span>}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
                   {district.census_2011_code?.toLowerCase().includes("new") && (
                     <p className="mt-3 flex gap-2 text-[12px] text-fg-muted">
                       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Census 2011 figures are not available separately for districts created after 2011 ({district.census_2011_code}).

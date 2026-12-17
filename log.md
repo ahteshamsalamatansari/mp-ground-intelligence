@@ -130,3 +130,9 @@ Timezone: **IST (+05:30)**
 - **Vercel:** `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key) set for Preview + Development only; Production untouched.
 - **Verification:** local production build against Supabase — `/api/health` `supabaseConfigured: true`, pages show "Supabase live", smoke CRUD passed in `supabase` mode. Smoke test now restores the notes it writes.
 - **Open risk:** MVP RLS policies let anyone with the public key read/write/delete ops rows. Hardening needs the service-role key server-side or auth.
+
+## 2026-12-17 — Belt travel plan + Who's Who
+- New `/travel`: plans a route over all 230 seats in 7 regional belts (Nimar, Malwa, Bhopal–Narmadapuram, Gwalior–Chambal, Bundelkhand, Vindhya, Mahakoshal), starting from base seat 180 Burhanpur. Route order is nearest-neighbour plus 2-opt. Distance is haversine × 1.3. Pace, start date, rest day and belt order are configurable. Each day can be pushed into Ground Visits, and the plan exports as CSV.
+- New `/administration`: Governor, CM, Deputy CMs, Speaker, LoP, Chief Secretary, DGP (unconfirmed), Council of Ministers with portfolios and seats, plus Collector, SP/CP and ZP CEO for all 55 districts with contacts and sources. Postings can be corrected per browser.
+- District roster scraped from each `<district>.nic.in/en/whos-who/` on 2026-12-17. Portal names superseded by Oct 2026 transfer orders are replaced and annotated: collectors of Jabalpur and Mauganj; SPs of Harda, Narmadapuram and Panna. Districts the portal lacks were filled from reported orders.
+- Data discrepancy (not changed): 17 seats in constituencies.json have lat/lng more than 30 km from their own boundary polygon (e.g. 90 Manpur, 85 Jaitpur, 103 Shahpura geocoded near Indore). The HQ coordinates for Shahdol, Umaria and Dindori in districts.json are also wrong. Routing uses polygon centres, and the Travel Plan page lists the affected seats.

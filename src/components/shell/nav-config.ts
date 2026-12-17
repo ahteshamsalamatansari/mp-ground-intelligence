@@ -4,9 +4,11 @@ import {
   BarChart3,
   Clapperboard,
   Compass,
+  Landmark,
   LayoutDashboard,
   Map,
   MapPin,
+  Route,
   Settings,
   Sparkles,
   type LucideIcon,
@@ -30,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/", label: "Overview", icon: LayoutDashboard },
       { href: "/constituencies", label: "Constituencies", icon: Compass },
       { href: "/districts", label: "Districts", icon: Map },
+      { href: "/administration", label: "Who's Who", icon: Landmark },
     ],
   },
   {
@@ -44,6 +47,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Production",
     items: [
       { href: "/visits", label: "Ground Visits", icon: MapPin },
+      { href: "/travel", label: "Travel Plan", icon: Route },
       { href: "/pipeline", label: "Episode Pipeline", icon: Clapperboard },
       { href: "/reports", label: "Reports & Analytics", icon: BarChart3 },
     ],
