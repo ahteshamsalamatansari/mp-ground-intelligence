@@ -98,6 +98,12 @@ async function main() {
   if (notesRes.status !== 200) {
     throw new Error(`Notes PATCH failed: ${notesRes.status}`);
   }
+  // Restore the note so the smoke test leaves no data behind (matters when Supabase is live).
+  await fetch(`${BASE}/api/constituencies/1/notes`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ research_notes: "" }),
+  });
   console.log("PASS PATCH /api/constituencies/1/notes");
 
   console.log("ALL SMOKE TESTS PASSED!");

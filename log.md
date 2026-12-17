@@ -122,3 +122,11 @@ Timezone: **IST (+05:30)**
 - **Data integrity fixes:** dashboard, explorer and dossier now read ops data through the same source as the module pages (browser storage in local mode), so counts agree after edits. Documented: 52 district polygons vs 55 LGD districts (Maihar, Mauganj, Pandhurna created 2023; 5 renamed districts mapped), 226 assembly polygons vs 230 seats (Indore-2…5 as points), 57,502 unique villages vs 59,344 seat-village rows (1,842 dual-seat villages).
 - **Fixes:** Leaflet popups escaped user text (was raw HTML); CARTO tiles were watermarked "API KEY REQUIRED" → switched to OpenStreetMap tiles with a CSS dark filter.
 - **Verification:** `npx tsc --noEmit`, `npm run lint`, `npm run build` (16/16 pages) and `node scripts/smoke-test.mjs` (updated + 5 new routes) all pass; browser-checked light/dark/system, persistence, create/drag/delete, maps and 390px mobile layouts.
+
+### `2026-12-17` · Supabase connected (preview)
+- **Project:** `mp-ground-intelligence` (`hxhkckxpyywxnlbhsjft`, ap-south-1 Mumbai) created via Supabase MCP.
+- **Schema:** `supabase/migrations/001_initial_schema.sql` applied as migration `initial_schema` (8 tables, RLS enabled).
+- **Seed:** 55 districts, 29 Lok Sabha seats, 230 constituencies + starter ops (5 issues, 3 stories, 3 visits, 3 evidence, 5 episodes) loaded from `src/data/*.json`, preserving evidence→issue/story and episode→story links. Temporary anon insert policies used for the load were dropped (verified 0 remain). Security advisor: no findings.
+- **Vercel:** `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key) set for Preview + Development only; Production untouched.
+- **Verification:** local production build against Supabase — `/api/health` `supabaseConfigured: true`, pages show "Supabase live", smoke CRUD passed in `supabase` mode. Smoke test now restores the notes it writes.
+- **Open risk:** MVP RLS policies let anyone with the public key read/write/delete ops rows. Hardening needs the service-role key server-side or auth.
