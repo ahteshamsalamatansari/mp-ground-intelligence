@@ -1,0 +1,251 @@
+{
+  "issues": [
+    {
+      "id": "iss-1",
+      "constituency_no": 1,
+      "constituency_name": "Sheopur",
+      "district": "Sheopur",
+      "title": "Kuno river corridor rural road washout & bridge bottleneck",
+      "category": "Roads",
+      "severity": "Critical",
+      "status": "Verified",
+      "location_label": "Badoda – Karahal link road",
+      "summary": "Monsoon approach damage cutting off 18 gram panchayats from district mandi during peak harvest transit.",
+      "created_at": "2026-12-10T09:30:00Z"
+    },
+    {
+      "id": "iss-2",
+      "constituency_no": 74,
+      "constituency_name": "Rewa",
+      "district": "Rewa",
+      "title": "Summer groundwater depletion in peri-urban wards",
+      "category": "Water",
+      "severity": "High",
+      "status": "Investigating",
+      "location_label": "Bichhiya & Sirmour Chowk belt",
+      "summary": "Jal Jeevan Mission overhead tank commissioning delayed; tanker dependency reported across 11 wards.",
+      "created_at": "2026-12-12T11:15:00Z"
+    },
+    {
+      "id": "iss-3",
+      "constituency_no": 191,
+      "constituency_name": "Alirajpur",
+      "district": "Alirajpur",
+      "title": "PHC specialist doctor vacancies in tribal block clusters",
+      "category": "Healthcare",
+      "severity": "Critical",
+      "status": "Open",
+      "location_label": "Katthiwara & Sondawa CHCs",
+      "summary": "Maternal referral travel exceeds 48 km due to night-shift gynecologist and lab technician shortfalls.",
+      "created_at": "2026-12-14T07:45:00Z"
+    },
+    {
+      "id": "iss-4",
+      "constituency_no": 15,
+      "constituency_name": "Gwalior",
+      "district": "Gwalior",
+      "title": "Industrial estate skill-placement gap for local ITI graduates",
+      "category": "Employment",
+      "severity": "Medium",
+      "status": "Investigating",
+      "location_label": "Birla Nagar – Tansen Nagar cluster",
+      "summary": "Youth migration to NCR persists despite MSME demand; mismatch between ITI curriculum and CNC/EV tooling.",
+      "created_at": "2026-12-15T14:20:00Z"
+    },
+    {
+      "id": "iss-5",
+      "constituency_no": 126,
+      "constituency_name": "Chhindwara",
+      "district": "Chhindwara",
+      "title": "High school science lab & teacher shortage in rural blocks",
+      "category": "Education",
+      "severity": "High",
+      "status": "Verified",
+      "location_label": "Mohkhed & Umreth cluster",
+      "summary": "Over 40% higher-secondary posts filled by guest faculty; STEM practical labs non-operational in 9 schools.",
+      "created_at": "2026-12-16T08:10:00Z"
+    }
+  ],
+  "stories": [
+    {
+      "id": "sto-1",
+      "constituency_no": 2,
+      "constituency_name": "Vijaypur",
+      "title": "Inside Vijaypur's Shifting Mandate & Forest-Edge Villages",
+      "angle": "How Kuno relocation compensation and forest rights shape voter sentiment across Karahal and Beerpur tehsils.",
+      "source_contact": "Mahendra Rawat (Local Stringer)",
+      "priority": "Urgent",
+      "status": "Greenlit",
+      "created_at": "2026-12-11T10:00:00Z"
+    },
+    {
+      "id": "sto-2",
+      "constituency_no": 204,
+      "constituency_name": "Indore-1",
+      "title": "Metro Corridor Displacement & Small Trader Economics",
+      "angle": "Ground voices from Rajwada–Airport stretch traders balancing urban transit gains against shopfront losses.",
+      "source_contact": "Neha Tiwari (Ward Coordinator)",
+      "priority": "High",
+      "status": "Confirmed",
+      "created_at": "2026-12-13T16:00:00Z"
+    },
+    {
+      "id": "sto-3",
+      "constituency_no": 221,
+      "constituency_name": "Sailana",
+      "title": "Why Sailana Backed BAP: Youth Mobilization in Malwa's ST Belt",
+      "angle": "Micro-documentary on MP's lone BAP constituency and grassroots tribal hostel networks.",
+      "source_contact": "Karan Bhil (Youth Collective)",
+      "priority": "Urgent",
+      "status": "Field Check",
+      "created_at": "2026-12-15T12:00:00Z"
+    }
+  ],
+  "visits": [
+    {
+      "id": "vis-1",
+      "constituency_no": 1,
+      "constituency_name": "Sheopur",
+      "district": "Sheopur",
+      "visit_date": "2026-12-19",
+      "location_name": "Badoda Mandi & Kuno Bridge",
+      "lat": 25.67,
+      "lng": 76.69,
+      "contact_name": "Raghavendra Tomar",
+      "contact_role": "Sarpanch Union Coordinator",
+      "contact_phone": "+91 98260-00142",
+      "objective": "Drone footage of bridge washout + interviews with 4 panchayat heads.",
+      "status": "Planned"
+    },
+    {
+      "id": "vis-2",
+      "constituency_no": 153,
+      "constituency_name": "Bhopal Madhya",
+      "district": "Bhopal",
+      "visit_date": "2026-12-20",
+      "location_name": "Arera Hills & Old Bhopal Ward 42",
+      "lat": 23.2599,
+      "lng": 77.4126,
+      "contact_name": "Salman Qureshi",
+      "contact_role": "RTI Researcher",
+      "contact_phone": "+91 98260-00819",
+      "objective": "Collect municipal ward delimitation records & urban water audit files.",
+      "status": "In Field"
+    },
+    {
+      "id": "vis-3",
+      "constituency_no": 221,
+      "constituency_name": "Sailana",
+      "district": "Ratlam",
+      "visit_date": "2026-12-22",
+      "location_name": "Sailana Town & Bajna Block",
+      "lat": 23.4667,
+      "lng": 74.9167,
+      "contact_name": "Dinesh Kharadi",
+      "contact_role": "Community Educator",
+      "contact_phone": "+91 98260-00477",
+      "objective": "Pre-shoot recce for Sailana youth & PESA gram sabha episode.",
+      "status": "Planned"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "constituency_no": 1,
+      "constituency_name": "Sheopur",
+      "issue_id": "iss-1",
+      "story_id": null,
+      "title": "LGD & District PWD Bridge Repair Tender Notice (2025–26)",
+      "evidence_type": "Document",
+      "source_url": "https://lgdirectory.gov.in",
+      "notes": "Cross-checked with Badoda tehsil 91-village list; tender pending re-bid.",
+      "captured_at": "2026-12-10T15:00:00Z"
+    },
+    {
+      "id": "ev-2",
+      "constituency_no": 62,
+      "constituency_name": "Raigaon",
+      "issue_id": null,
+      "story_id": null,
+      "title": "LGD Village Mapping Anomaly Note (0 PRI villages mapped)",
+      "evidence_type": "Source",
+      "source_url": "https://lgdirectory.gov.in",
+      "notes": "Needs Satna DEO polling-booth PDF verification before field trip.",
+      "captured_at": "2026-12-12T10:30:00Z"
+    },
+    {
+      "id": "ev-3",
+      "constituency_no": 2,
+      "constituency_name": "Vijaypur",
+      "issue_id": null,
+      "story_id": "sto-1",
+      "title": "Supreme Court Ruling Coverage — Vijaypur Seat Status",
+      "evidence_type": "News",
+      "source_url": "https://en.wikipedia.org/wiki/16th_Madhya_Pradesh_Assembly",
+      "notes": "Verified incumbent update following Dec 2026 court order.",
+      "captured_at": "2026-12-14T18:00:00Z"
+    }
+  ],
+  "episodes": [
+    {
+      "id": "ep-1",
+      "constituency_no": 2,
+      "constituency_name": "Vijaypur",
+      "story_id": "sto-1",
+      "title": "EP-01: Vijaypur — Courts, Defections & Kuno's Edge",
+      "stage": "Script",
+      "assignee": "Editorial Desk",
+      "script_notes": "Focus on 2024 by-poll timeline, SC ruling (Dec 2026), and Kuno relocation villages in Karahal & Beerpur.",
+      "target_publish_date": "2026-12-26",
+      "updated_at": "2026-12-16T14:00:00Z"
+    },
+    {
+      "id": "ep-2",
+      "constituency_no": 221,
+      "constituency_name": "Sailana",
+      "story_id": "sto-3",
+      "title": "EP-02: Sailana — The Lone BAP Stronghold in Malwa",
+      "stage": "Research",
+      "assignee": "Field Team West",
+      "script_notes": "Interview tribal hostel students and gram sabha youth coordinators before Bajna recce.",
+      "target_publish_date": "2026-12-30",
+      "updated_at": "2026-12-15T11:30:00Z"
+    },
+    {
+      "id": "ep-3",
+      "constituency_no": 15,
+      "constituency_name": "Gwalior",
+      "story_id": null,
+      "title": "EP-03: Gwalior's Urban Job Paradox",
+      "stage": "Shoot",
+      "assignee": "Chambal Unit",
+      "script_notes": "B-roll at Birla Nagar MSME units + interviews with ITI trainees.",
+      "target_publish_date": "2026-12-24",
+      "updated_at": "2026-12-16T09:15:00Z"
+    },
+    {
+      "id": "ep-4",
+      "constituency_no": 74,
+      "constituency_name": "Rewa",
+      "story_id": null,
+      "title": "EP-04: Vindhya Water Grid Reality Check",
+      "stage": "Edit",
+      "assignee": "Post Studio",
+      "script_notes": "Cut ward-level tanker dependency visuals against JJM overhead tank status.",
+      "target_publish_date": "2026-12-21",
+      "updated_at": "2026-12-16T17:45:00Z"
+    },
+    {
+      "id": "ep-5",
+      "constituency_no": 153,
+      "constituency_name": "Bhopal Madhya",
+      "story_id": null,
+      "title": "EP-00: Mapping All 230 Seats of Madhya Pradesh",
+      "stage": "Published",
+      "assignee": "Central Desk",
+      "script_notes": "Introductory explainer covering LGD data anomalies and 230-seat field methodology.",
+      "target_publish_date": "2026-12-15",
+      "updated_at": "2026-12-15T19:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+[
+  {
+    "no": 1,
+    "name": "Morena",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "1 Sheopur, 2 Vijaypur, 3 Sabalgarh, 4 Joura, 5 Sumawali, 6 Morena, 7 Dimani, 8 Ambah",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1523,
+    "districts_text": "Morena, Sheopur, Bhind"
+  },
+  {
+    "no": 2,
+    "name": "Bhind",
+    "reserved_for": "SC",
+    "vidhan_sabha_seats_text": "9 Ater, 10 Bhind, 11 Lahar, 12 Mehgaon, 13 Gohad, 20 Sewda, 21 Bhander, 22 Datia",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1657,
+    "districts_text": "Bhind, Datia"
+  },
+  {
+    "no": 3,
+    "name": "Gwalior",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "14 Gwalior Rural, 15 Gwalior, 16 Gwalior East, 17 Gwalior South, 18 Bhitarwar, 19 Dabra, 23 Karera, 24 Pohari",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1361,
+    "districts_text": "Gwalior, Shivpuri"
+  },
+  {
+    "no": 4,
+    "name": "Guna",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "25 Shivpuri, 26 Pichhore, 27 Kolaras, 28 Bamori, 29 Guna, 32 Ashok Nagar, 33 Chanderi, 34 Mungaoli",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2329,
+    "districts_text": "Ashoknagar, Shivpuri, Guna"
+  },
+  {
+    "no": 5,
+    "name": "Sagar",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "35 Bina, 36 Khurai, 37 Surkhi, 40 Naryoli, 41 Sagar, 146 Kurwai, 147 Sironj, 148 Shamshabad",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2123,
+    "districts_text": "Sagar, Vidisha"
+  },
+  {
+    "no": 6,
+    "name": "Tikamgarh",
+    "reserved_for": "SC",
+    "vidhan_sabha_seats_text": "43 Tikamgarh, 44 Jatara, 45 Prithvipur, 46 Niwari, 47 Khargapur, 48 Maharajpur, 51 Chhatarpur, 52 Bijawar",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1522,
+    "districts_text": "Tikamgarh, Chhatarpur, Niwari"
+  },
+  {
+    "no": 7,
+    "name": "Damoh",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "38 Deori, 39 Rehli, 42 Banda, 53 Malhara, 54 Pathariya, 55 Damoh, 56 Jabera, 57 Hatta",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2564,
+    "districts_text": "Damoh, Sagar, Chhatarpur"
+  },
+  {
+    "no": 8,
+    "name": "Khajuraho",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "49 Chandla, 50 Rajnagar, 58 Pawai, 59 Gunnaor, 60 Panna, 92 Vijayraghavgarh, 93 Murwara, 94 Bahoriband",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2188,
+    "districts_text": "Panna, Katni, Chhatarpur, Jabalpur"
+  },
+  {
+    "no": 9,
+    "name": "Satna",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "61 Chitrakoot, 62 Raigaon, 63 Satna, 64 Nagod, 65 Maihar, 66 Amarpatan, 67 Rampur-Baghelan",
+    "vidhan_sabha_count": 7,
+    "villages_count": 2105,
+    "districts_text": "Satna, Maihar"
+  },
+  {
+    "no": 10,
+    "name": "Rewa",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "68 Sirmour, 69 Semariya, 70 Teonthar, 71 Mauganj, 72 Deotalab, 73 Mangawan, 74 Rewa, 75 Gurh",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2819,
+    "districts_text": "Rewa, Mauganj"
+  },
+  {
+    "no": 11,
+    "name": "Sidhi",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "76 Churhat, 77 Sidhi, 78 Sihawal, 79 Chitrangi, 80 Singrauli, 81 Devsar, 82 Dhauhani, 83 Beohari",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2270,
+    "districts_text": "Sidhi, Singrauli, Shahdol"
+  },
+  {
+    "no": 12,
+    "name": "Shahdol",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "84 Jaisinghnagar, 85 Jaitpur, 86 Kotma, 87 Anuppur, 88 Pushprajgarh, 89 Bandhavgarh, 90 Manpur, 91 Barwara",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2169,
+    "districts_text": "Umaria, Anuppur, Shahdol, Katni"
+  },
+  {
+    "no": 13,
+    "name": "Jabalpur",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "95 Patan, 96 Bargi, 97 Jabalpur Purba, 98 Jabalpur Uttar, 99 Jabalpur Cantt., 100 Jabalpur Paschim, 101 Panagar, 102 Sihora",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1521,
+    "districts_text": "Jabalpur"
+  },
+  {
+    "no": 14,
+    "name": "Mandla",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "103 Shahpura, 104 Dindori, 105 Bichhiya, 106 Niwas, 107 Mandla, 116 Keolari, 117 Lakhnadon, 118 Gotegaon",
+    "vidhan_sabha_count": 8,
+    "villages_count": 3547,
+    "districts_text": "Mandla, Seoni, Dindori, Narsimhapur"
+  },
+  {
+    "no": 15,
+    "name": "Balaghat",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "108 Baihar, 109 Lanji, 110 Paraswada, 111 Balaghat, 112 Waraseoni, 113 Katangi, 114 Barghat, 115 Seoni",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2166,
+    "districts_text": "Balaghat, Seoni"
+  },
+  {
+    "no": 16,
+    "name": "Chhindwara",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "122 Junnardeo, 123 Amarwara, 124 Churai, 125 Saunsar, 126 Chhindwara, 127 Parasia, 128 Pandhurna",
+    "vidhan_sabha_count": 7,
+    "villages_count": 2072,
+    "districts_text": "Chhindwara, Pandhurna"
+  },
+  {
+    "no": 17,
+    "name": "Hoshangabad (Narmadapuram)",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "119 Narsingpur, 120 Tendukheda, 121 Gadarwara, 136 Seoni-Malwa, 137 Hoshangabad, 138 Sohagpur, 139 Pipariya, 140 Udaipura",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2073,
+    "districts_text": "Narmadapuram, Narsimhapur, Raisen"
+  },
+  {
+    "no": 18,
+    "name": "Vidisha",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "141 Bhojpur, 142 Sanchi, 143 Silwani, 144 Vidisha, 145 Basoda, 156 Budhni, 158 Ichhawar, 173 Khategaon",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2777,
+    "districts_text": "Raisen, Vidisha, Sehore, Dewas"
+  },
+  {
+    "no": 19,
+    "name": "Bhopal",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "149 Berasia, 150 Bhopal Uttar, 151 Narela, 152 Bhopal Dakshin-Paschim, 153 Bhopal Madhya, 154 Govindpura, 155 Huzur, 159 Sehore",
+    "vidhan_sabha_count": 8,
+    "villages_count": 807,
+    "districts_text": "Bhopal, Sehore"
+  },
+  {
+    "no": 20,
+    "name": "Rajgarh",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "30 Chachoura, 31 Raghogarh, 160 Narsinghgarh, 161 Biaora, 162 Rajgarh, 163 Khilchipur, 164 Sarangpur, 165 Susner",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2804,
+    "districts_text": "Rajgarh, Guna, Agar-Malwa, Shajapur"
+  },
+  {
+    "no": 21,
+    "name": "Dewas",
+    "reserved_for": "SC",
+    "vidhan_sabha_seats_text": "157 Ashta, 166 Agar, 167 Shajapur, 168 Shujalpur, 169 Kalapipal, 170 Sonkatch, 171 Dewas, 172 Hatpipliya",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1961,
+    "districts_text": "Shajapur, Dewas, Sehore, Agar-Malwa"
+  },
+  {
+    "no": 22,
+    "name": "Ujjain",
+    "reserved_for": "SC",
+    "vidhan_sabha_seats_text": "212 Nagada-Khachrod, 213 Mahidpur, 214 Tarana, 215 Ghatiya, 216 Ujjain Uttar, 217 Ujjain Dakshin, 218 Badnagar, 223 Alot",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1415,
+    "districts_text": "Ujjain, Ratlam"
+  },
+  {
+    "no": 23,
+    "name": "Mandsaur",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "222 Jaora, 224 Mandsour, 225 Malhargarh, 226 Suwasra, 227 Garoth, 228 Manasa, 229 Neemuch, 230 Jawad",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2072,
+    "districts_text": "Mandsaur, Neemuch, Ratlam"
+  },
+  {
+    "no": 24,
+    "name": "Ratlam",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "191 Alirajpur, 192 Jobat, 193 Jhabua, 194 Thandla, 195 Petlawad, 219 Ratlam Rural, 220 Ratlam City, 221 Sailana",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2055,
+    "districts_text": "Jhabua, Ratlam, Alirajpur"
+  },
+  {
+    "no": 25,
+    "name": "Dhar",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "196 Sardarpur, 197 Gandhwani, 198 Kukshi, 199 Manawar, 200 Dharampuri, 201 Dhar, 202 Badnawar, 209 Dr. Ambedkar Nagar-Mhow",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1805,
+    "districts_text": "Dhar, Indore"
+  },
+  {
+    "no": 26,
+    "name": "Indore",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "203 Depalpur, 204 Indore-1, 205 Indore-2, 206 Indore-3, 207 Indore-4, 208 Indore-5, 210 Rau, 211 Sanwer",
+    "vidhan_sabha_count": 8,
+    "villages_count": 505,
+    "districts_text": "Indore"
+  },
+  {
+    "no": 27,
+    "name": "Khargone",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "183 Maheshwar, 184 Kasrawad, 185 Khargone, 186 Bhagwanpura, 187 Sendhawa, 188 Rajpur, 189 Pansemal, 190 Badwani",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1727,
+    "districts_text": "Khargone (West Nimar), Barwani"
+  },
+  {
+    "no": 28,
+    "name": "Khandwa",
+    "reserved_for": "General",
+    "vidhan_sabha_seats_text": "174 Bagali, 175 Mandhata, 177 Khandwa, 178 Pandhana, 179 Nepanagar, 180 Burhanpur, 181 Bhikangaon, 182 Badwah",
+    "vidhan_sabha_count": 8,
+    "villages_count": 1532,
+    "districts_text": "Khandwa (East Nimar), Khargone (West Nimar), Burhanpur, Dewas"
+  },
+  {
+    "no": 29,
+    "name": "Betul",
+    "reserved_for": "ST",
+    "vidhan_sabha_seats_text": "129 Multai, 130 Amla, 131 Betul, 132 Ghoradongri, 133 Bhainsdehi, 134 Timarni, 135 Harda, 176 Harsud",
+    "vidhan_sabha_count": 8,
+    "villages_count": 2290,
+    "districts_text": "Betul, Harda, Khandwa (East Nimar)"
+  }
+]

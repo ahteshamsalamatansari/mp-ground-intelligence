@@ -1,0 +1,93 @@
+# MP Ground Intelligence — Build & Operations Log
+
+Chronological record of project scaffolding, data engineering, implementation milestones, and build verifications.  
+Timezone: **IST (+05:30)**
+
+---
+
+## 2026-12-17
+
+### `2026-12-17 11:23:16 – 11:24:31 IST` · Project Scaffolding
+- **Action:** Scaffolded Next.js `16.5.3` + React `19.3.1` + Tailwind CSS `4.3.3` + TypeScript + ESLint project in `C:\Users\biz\Downloads\MP ground`.
+- **Files Created:** `package.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `.gitignore`, `AGENTS.md`, `README.md`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `public/*`.
+- **Repository:** Initialized Git repository on `master` (`0` npm audit vulnerabilities).
+
+### `2026-12-17 11:26:17 – 11:27:30 IST` · Source Workbook Audit
+- **Action:** Audited `Madhya Pradesh – Districts, Villages, Vidhan Sabha & Lok Sabha Seats (1).xlsx` across all 11 tabs (`Dashboard`, `Read me`, `Districts`, `Tehsils`, `Lok Sabha`, `Vidhan Sabha`, `Villages`, `Towns`, `Urban wards`, `Data checks`, `Sources`).
+- **Verified Counts:**
+  - `55` Districts (`0` blanks)
+  - `445` Tehsils (`0` blanks)
+  - `29` Lok Sabha seats (`General: 19`, `SC: 4`, `ST: 6`)
+  - `230` Vidhan Sabha seats (`General: 148`, `SC: 35`, `ST: 47`)
+  - `59,344` Village rows (`57,502` unique LGD village codes across `229` seats)
+  - `413` Towns (`Municipal Corporation: 16`, `Municipality: 99`, `Town Panchayat: 298`)
+  - `7,690` Urban wards
+- **Documented Data Caveats:** `62 Raigaon (SC)` has `0` PRI villages in LGD; `24` seats lack LGD town wards; `1,842` villages appear under 2 seats; `83` towns differ between LGD ward and village lists; `6` villages sit outside their seat's primary district.
+
+### `2026-12-17 12:30:49 – 12:35:28 IST` · Geo & Electoral Data Enrichment + Dependencies
+- **Action:**
+  - Inspected `neuratantraai.com` visual tokens (`#0D0D0D` obsidian background, `#0A0A0A` terminal sidebar, `#111111` card surfaces, `#FF8800` primary accent, `Syne` + `JetBrains Mono` typography).
+  - Extracted `lat`/`lng` coordinates for all `230` Vidhan Sabha constituencies from Wikipedia coordinate metadata (fixing `#141 Bhojpur` MP coordinates to `23.115°N, 77.59528°E`) and validated `230 / 230` inside Madhya Pradesh bounds.
+  - Enriched all `230` constituencies with 2023 election results (`winner`, `party`, `votes`, `pct`, `runner_up`, `margin`, `electorate_2023`, `est_turnout_pct_2023`), post-2023 mandate updates (`#2 Vijaypur`, `#123 Amarwara`, `#156 Budhni` -> sitting tally `BJP: 165`, `INC: 64`, `BAP: 1`), and 10 administrative divisions + Census 2011 district demographics.
+  - Installed `@supabase/supabase-js` and `lucide-react`.
+- **Files Created (`12:34:59 IST`):** `src/data/constituencies.json`, `src/data/districts.json`, `src/data/lok-sabha.json`.
+
+### `2026-12-17 12:35:50 – 12:38:54 IST` · Hour 1: Supabase Schema & Dashboard Shell
+- **Action:** Built database schema, seed script, Supabase clients with local-seed fallback, dark terminal app shell, and Glance/Scan/Drill Command Overview.
+- **Files Created / Updated:**
+  - `12:35:50 – 12:36:15 IST`: `.env.example`, `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, `src/data/starter-ops.ts`, `scripts/seed-supabase.mjs`, `package.json` (`seed:supabase` script)
+  - `12:36:44 – 12:38:31 IST`: `src/app/globals.css`, `src/app/layout.tsx`, `src/app/loading.tsx`, `src/components/shell/AppShell.tsx`, `src/components/shell/ModuleStub.tsx`, `src/components/dashboard/CommandOverview.tsx`, `src/app/page.tsx`, plus initial module routes (`/constituencies`, `/issues`, `/stories`, `/visits`, `/evidence`, `/pipeline`)
+- **Verification (`12:38:54 IST`):** Switched route rendering to Next.js 16 `connection()` + `loading.tsx` for `cacheComponents: true` compatibility. `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`10/10` static/partial pages generated).
+
+### `2026-12-17 12:39:57 – 12:42:29 IST` · Hour 2: Constituency Explorer & Profile Dossiers
+- **Action:** Implemented full 230-seat search, multi-facet filtering, sorting, table/grid explorer, dedicated constituency dossiers, and research brief persistence.
+- **Files Created / Updated:**
+  - `12:40:17 – 12:40:24 IST`: `src/types/mp-intel.ts`, `src/lib/data/mp-repository.ts` (`getConstituencyProfile`), `src/app/api/constituencies/[no]/notes/route.ts`, `supabase/migrations/001_initial_schema.sql` (added `constituencies` update policy), `src/lib/constituency-utils.ts`
+  - `12:41:01 – 12:41:44 IST`: `src/components/constituencies/ConstituencyExplorer.tsx`, `src/app/constituencies/page.tsx`, `src/app/constituencies/[no]/page.tsx`, `src/components/shell/AppShell.tsx` (top-bar search routing to `/constituencies/[no]`), `src/components/dashboard/CommandOverview.tsx` (deep link to full dossier)
+  - `12:42:08 IST`: `src/components/constituencies/ConstituencyProfile.tsx` (using `useSyncExternalStore` for `localStorage` draft hydration + `PATCH /api/constituencies/[no]/notes`)
+- **Verification (`12:42:29 IST`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`11/11` pages compiled, including `/constituencies`, `/constituencies/[no]`, and `/api/constituencies/[no]/notes`).
+
+### `2026-12-17 12:45:06 IST` · Logging Milestone
+- **Action:** Created `log.md` capturing all completed Hour 1 & Hour 2 milestones with dates and timestamps prior to starting Hour 3 (`Issue Tracker`, `Story Finder`, and `Evidence Vault`).
+
+### `2026-12-17 12:46:10 – 12:48:19 IST` · Hour 3: Issue Tracker, Story Finder & Evidence Vault
+- **Action:** Implemented full CRUD operations, category/severity/status workflows, evidence cross-linking, and story-to-episode promotion across all three modules.
+- **Files Created / Updated:**
+  - `src/types/mp-intel.ts`, `src/data/starter-ops.ts` — Added `issue_id` / `story_id` cross-links on evidence items and `story_id` / `script_notes` on episodes.
+  - `src/lib/ops-config.ts`, `src/app/api/ops/[entity]/route.ts`, `src/app/api/ops/[entity]/[id]/route.ts` — Unified parameterized CRUD REST endpoints (`POST`, `PATCH`, `DELETE`) supporting `issues`, `stories`, `evidence`, `visits`, and `episodes` across both Supabase and local mode.
+  - `src/lib/hooks/useOpsCollection.ts`, `src/components/ops/ConstituencySelect.tsx` — Client collection hook backed by `useSyncExternalStore` + `localStorage` fallback when Supabase env vars are absent, plus 230-seat constituency selector.
+  - `src/components/ops/IssueTrackerView.tsx`, `src/app/issues/page.tsx` — Issue Tracker with 8-category filter strip, severity/status filters, create/edit modal, inline status updates, delete, and inline "+ Attach Evidence" workflow.
+  - `src/components/ops/StoryFinderView.tsx`, `src/app/stories/page.tsx` — Story Finder with editorial stage funnel (`Lead` → `Field Check` → `Confirmed` → `Greenlit`), evidence counts, full CRUD, and 1-click "Promote to Episode" action.
+  - `src/components/ops/EvidenceVaultView.tsx`, `src/app/evidence/page.tsx` — Evidence Vault with type filters (`News`, `Document`, `Photo`, `Source`), issue/story linking, external source links, and full CRUD.
+  - `src/components/shell/AppShell.tsx` — Updated sidebar roadmap (`H2 DONE`, `H3 ACTIVE`, `H4 NEXT`).
+- **Verification (`12:48:19 IST`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`11/11` pages + `/api/ops/[entity]` & `/api/ops/[entity]/[id]` routes compiled cleanly).
+
+### `2026-12-17 12:49:04 – 12:50:32 IST` · Hour 4: Ground Visit Planner & Leaflet Map
+- **Action:** Installed `leaflet` & `@types/leaflet` and built the interactive field operations map and visit/contact management module.
+- **Files Created / Updated:**
+  - `package.json`, `src/types/mp-intel.ts`, `src/app/globals.css` — Added Leaflet dependency, dark-mode Leaflet popup styling, and `notes` field on `GroundVisit`.
+  - `src/components/visits/MPFieldMap.tsx` — Client-only Leaflet map with CartoDB Dark Matter tiles, toggleable 230-constituency pin layer (`+ Schedule Visit Here` popups), status-colored visit markers (`Planned`, `In Field`, `Completed`, `Cancelled`), and fly-to focus.
+  - `src/components/visits/GroundVisitPlannerView.tsx`, `src/app/visits/page.tsx` — Full CRUD for visit dates, custom lat/lng coordinates, local fixer contacts (name, role, `tel:` phone link), objectives, and ground field notes.
+  - `src/components/shell/AppShell.tsx` — Updated sidebar roadmap (`H3 DONE`, `H4 ACTIVE`, `H5 NEXT`).
+- **Verification (`12:50:32 IST`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`11/11` pages compiled cleanly).
+
+### `2026-12-17 12:51:04 – 12:52:35 IST` · Hour 5: Episode Pipeline & AI Script Brief Generator
+- **Action:** Implemented the 5-stage production Kanban board (`Research → Script → Shoot → Edit → Published`) and constituency-aware AI/data script outline generator.
+- **Files Created / Updated:**
+  - `src/app/api/ai/script-brief/route.ts` — Generates structured ground-documentary script outlines using OpenAI (`gpt-4o-mini` when `OPENAI_API_KEY` is configured) with a deterministic constituency data-brief fallback from verified LGD & 2023 election metrics.
+  - `src/data/starter-ops.ts` — Added `story_id` cross-links and initial `script_notes` on starter episodes.
+  - `src/components/pipeline/EpisodePipelineView.tsx`, `src/app/pipeline/page.tsx` — Drag-and-drop 5-stage Kanban board + list view, quick prev/next stage controls, assignee & search filters, story linking, full episode CRUD, and 1-click "Generate Script Brief".
+  - `src/components/shell/AppShell.tsx` — Updated sidebar roadmap (`H4 DONE`, `H5 ACTIVE`).
+- **Verification (`12:52:35 IST`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`12/12` pages + `/api/ai/script-brief` compiled cleanly).
+
+### `2026-12-17 12:52:54 – 12:54:38 IST` · Hour 6: Seed Pipeline, Verification & Deploy Prep
+- **Action:** Finalized idempotent sample data seeding, added `/api/health`, documented setup & Vercel deployment in `README.md`, and ran full production build + live HTTP smoke tests.
+- **Files Created / Updated:**
+  - `src/data/starter-ops.json`, `src/data/starter-ops.ts`, `scripts/seed-supabase.mjs` — Shared starter operational dataset across app fallback and idempotent Supabase seeder (`districts`, `lok_sabha_seats`, `constituencies`, `issues`, `stories`, `ground_visits`, `evidence_items`, `episodes`).
+  - `src/app/api/health/route.ts` — Health & dataset verification endpoint (`230` constituencies, `55` districts, `29` Lok Sabha seats).
+  - `scripts/smoke-test.mjs`, `package.json` (`test:smoke` script) — End-to-end HTTP smoke suite verifying all 10 UI routes and API endpoints against `next start`.
+  - `README.md`, `src/components/shell/AppShell.tsx` — Added deployment & Supabase instructions and marked `H1–H6` complete.
+- **Verification (`12:54:14 – 12:54:38 IST`):**
+  - `npx tsc --noEmit`, `npm run lint`, and `npm run build` exited with code `0` (`13/13` static/partial pages compiled).
+  - Live production smoke test (`node scripts/smoke-test.mjs` against `next start -p 3099`): all 10 page routes (`/` through `/pipeline` + `/constituencies/1,62,230`) returned `200`, and `/api/health`, `/api/ai/script-brief`, `/api/ops/issues` (`POST`/`PATCH`/`DELETE`), and `/api/constituencies/1/notes` (`PATCH`) all passed.
+- **Pending User Action:** Add Supabase credentials in `.env.local`, run `supabase/migrations/001_initial_schema.sql` + `npm run seed:supabase`, and deploy to Vercel.

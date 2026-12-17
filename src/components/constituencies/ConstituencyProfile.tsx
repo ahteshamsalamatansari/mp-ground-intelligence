@@ -1,0 +1,712 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import {
+  AlertTriangle,
+  Archive,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  Clapperboard,
+  ExternalLink,
+  MapPin,
+  Save,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  getPartyBg,
+  getPartyColor,
+  parseSemicolonList,
+} from "@/lib/constituency-utils";
+import type { ConstituencyProfileData } from "@/types/mp-intel";
+
+interface ConstituencyProfileProps {
+  data: ConstituencyProfileData;
+}
+
+export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
+  const {
+    constituency: c,
+    primaryDistrict,
+    lokSabhaSeat,
+    sameDistrictSeats,
+    sameLokSabhaSeats,
+    allConstituencies,
+    issues,
+    stories,
+    visits,
+    evidence,
+    episodes,
+    counts,
+    sourceMode,
+  } = data;
+
+  const storageKey = `mp-intel-notes-${c.no}`;
+  const storedNotes = useSyncExternalStore(
+    (onStoreChange) => {
+      window.addEventListener("storage", onStoreChange);
+      return () => window.removeEventListener("storage", onStoreChange);
+    },
+    () => window.localStorage.getItem(storageKey) ?? c.research_notes ?? "",
+    () => c.research_notes ?? ""
+  );
+  const [draftNotes, setDraftNotes] = useState<string | null>(null);
+  const notes = draftNotes ?? storedNotes;
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
+    "idle"
+  );
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  const tehsils = useMemo(
+    () => parseSemicolonList(c.tehsils_covered),
+    [c.tehsils_covered]
+  );
+  const towns = useMemo(
+    () => parseSemicolonList(c.towns_covered),
+    [c.towns_covered]
+  );
+
+  const prevSeat =
+    c.no > 1 ? allConstituencies.find((s) => s.no === c.no - 1) : null;
+  const nextSeat =
+    c.no < 230 ? allConstituencies.find((s) => s.no === c.no + 1) : null;
+
+  const handleSaveNotes = async () => {
+    setSaveState("saving");
+    setSaveMessage(null);
+    window.localStorage.setItem(storageKey, notes);
+    try {
+      const res = await fetch(`/api/constituencies/${c.no}/notes`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ research_notes: notes }),
+      });
+      const json = (await res.json()) as { savedTo?: string };
+      setSaveState("saved");
+      setSaveMessage(
+        json.savedTo === "supabase"
+          ? "Saved to Supabase"
+          : "Saved locally in browser (connect Supabase to sync)"
+      );
+      setTimeout(() => setSaveState("idle"), 2000);
+    } catch {
+      setSaveState("saved");
+      setSaveMessage("Saved locally in browser");
+      setTimeout(() => setSaveState("idle"), 2000);
+    }
+  };
+
+  const osmUrl = `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=11/${c.lat}/${c.lng}`;
+
+  return (
+    <AppShell
+      sourceMode={sourceMode}
+      constituencies={allConstituencies}
+      counts={counts}
+    >
+      <div className="max-w-[1440px] mx-auto space-y-5">
+        {/* Top Breadcrumb + Prev/Next Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/constituencies"
+            className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#9ca3af] hover:text-[#ff8800] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            All 230 Constituencies
+          </Link>
+
+          <div className="flex items-center gap-2 font-mono-tech text-xs">
+            {prevSeat && (
+              <Link
+                href={`/constituencies/${prevSeat.no}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#242424] bg-[#111111] text-[#d1d5db] hover:border-[#ff8800] hover:text-white"
+              >
+                <ArrowLeft className="h-3 w-3" />#{prevSeat.no} {prevSeat.name}
+              </Link>
+            )}
+            {nextSeat && (
+              <Link
+                href={`/constituencies/${nextSeat.no}`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#242424] bg-[#111111] text-[#d1d5db] hover:border-[#ff8800] hover:text-white"
+              >
+                #{nextSeat.no} {nextSeat.name}
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Hero Dossier Header */}
+        <section className="rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] font-semibold">
+                  VIDHAN SABHA #{c.no}
+                </span>
+                <span className="px-2 py-0.5 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db]">
+                  Reserved: {c.reserved_for}
+                </span>
+                <span className="px-2 py-0.5 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db]">
+                  {c.division ?? "MP"} Division
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded font-semibold"
+                  style={{
+                    color: getPartyColor(c.current_party),
+                    backgroundColor: getPartyBg(c.current_party),
+                  }}
+                >
+                  {c.current_party} HELD
+                </span>
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+                {c.name}
+              </h1>
+              <p className="text-sm text-[#9ca3af] mt-1">
+                District{c.districts.length > 1 ? "s" : ""}:{" "}
+                <strong className="text-white">
+                  {c.districts.join(", ")}
+                </strong>{" "}
+                · Lok Sabha:{" "}
+                <strong className="text-white">
+                  #{c.lok_sabha_no} {c.lok_sabha_name}
+                </strong>{" "}
+                {lokSabhaSeat && (
+                  <span className="text-[#6b7280]">
+                    ({lokSabhaSeat.reserved_for})
+                  </span>
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-xs">
+              <a
+                href={osmUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#ff8800]" />
+                {c.lat.toFixed(4)}°N, {c.lng.toFixed(4)}°E
+                <ExternalLink className="h-3 w-3 text-[#6b7280]" />
+              </a>
+            </div>
+          </div>
+
+          {/* Alerts for By-Elections or LGD Data Checks */}
+          {(c.by_election_note || c.data_check) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              {c.by_election_note && (
+                <div className="rounded border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-3.5 py-2.5 text-xs text-[#e0f2fe]">
+                  <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#38bdf8] font-semibold">
+                    Post-2023 Mandate Update
+                  </div>
+                  <p className="mt-1">{c.by_election_note}</p>
+                </div>
+              )}
+              {c.data_check && (
+                <div className="rounded border border-[#eab308]/40 bg-[#eab308]/10 px-3.5 py-2.5 text-xs text-[#fef08a]">
+                  <div className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-[#eab308] font-semibold">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    LGD Boundary / Mapping Check
+                  </div>
+                  <p className="mt-1">{c.data_check}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Election Mandate + LGD Demographics */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* 2023 Electoral Card */}
+          <div className="lg:col-span-6 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#ff8800]" />
+                <h2 className="font-display text-base font-bold text-white">
+                  Electoral Profile &amp; 2023 Mandate
+                </h2>
+              </div>
+              <span className="font-mono-tech text-[11px] text-[#8a8a8a]">
+                MARGIN:{" "}
+                <strong className="text-white">
+                  {c.margin_2023?.toLocaleString("en-IN") ?? "—"}
+                </strong>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 font-mono-tech">
+              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
+                <div className="text-[10px] text-[#6b7280] uppercase">
+                  Sitting MLA
+                </div>
+                <div className="text-sm font-semibold text-white mt-1">
+                  {c.current_mla}
+                </div>
+                <div
+                  className="text-[11px] mt-0.5"
+                  style={{ color: getPartyColor(c.current_party) }}
+                >
+                  {c.current_party}
+                </div>
+              </div>
+              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
+                <div className="text-[10px] text-[#6b7280] uppercase">
+                  2023 Electorate
+                </div>
+                <div className="text-sm font-semibold text-white mt-1">
+                  {c.electorate_2023?.toLocaleString("en-IN") ?? "—"}
+                </div>
+                <div className="text-[11px] text-[#8a8a8a] mt-0.5">
+                  Registered Voters
+                </div>
+              </div>
+              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
+                <div className="text-[10px] text-[#6b7280] uppercase">
+                  Est. Turnout
+                </div>
+                <div className="text-sm font-semibold text-white mt-1">
+                  {c.est_turnout_pct_2023
+                    ? `${c.est_turnout_pct_2023}%`
+                    : "—"}
+                </div>
+                <div className="text-[11px] text-[#8a8a8a] mt-0.5">
+                  Assembly 2023
+                </div>
+              </div>
+            </div>
+
+            {/* Winner vs Runner-Up Comparison Bars */}
+            <div className="space-y-3 pt-1">
+              <div>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span>
+                    <strong className="text-white">{c.winner_2023}</strong>{" "}
+                    <span
+                      className="font-mono-tech text-[11px]"
+                      style={{ color: getPartyColor(c.winner_party_2023) }}
+                    >
+                      ({c.winner_party_2023} · 2023 Winner)
+                    </span>
+                  </span>
+                  <span className="font-mono-tech text-white">
+                    {c.winner_votes_2023?.toLocaleString("en-IN") ?? "—"} (
+                    {c.winner_pct_2023 ?? "—"}%)
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min(100, c.winner_pct_2023 ?? 0)}%`,
+                      backgroundColor: getPartyColor(c.winner_party_2023),
+                    }}
+                  />
+                </div>
+              </div>
+
+              {c.runner_up_2023 && (
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span>
+                      <strong className="text-[#d1d5db]">
+                        {c.runner_up_2023}
+                      </strong>{" "}
+                      <span
+                        className="font-mono-tech text-[11px]"
+                        style={{
+                          color: getPartyColor(c.runner_up_party_2023),
+                        }}
+                      >
+                        ({c.runner_up_party_2023} · Runner-up)
+                      </span>
+                    </span>
+                    <span className="font-mono-tech text-[#d1d5db]">
+                      {c.runner_up_votes_2023?.toLocaleString("en-IN") ?? "—"} (
+                      {c.runner_up_pct_2023 ?? "—"}%)
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
+                    <div
+                      className="h-full rounded-full opacity-80"
+                      style={{
+                        width: `${Math.min(100, c.runner_up_pct_2023 ?? 0)}%`,
+                        backgroundColor: getPartyColor(c.runner_up_party_2023),
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* District Demographics & LGD Footprint */}
+          <div className="lg:col-span-6 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-[#ff8800]" />
+                <h2 className="font-display text-base font-bold text-white">
+                  Administrative &amp; District Context
+                </h2>
+              </div>
+              <span className="font-mono-tech text-[11px] text-[#8a8a8a]">
+                {c.villages_count} VILLAGES · {c.urban_wards_count} WARDS
+              </span>
+            </div>
+
+            {primaryDistrict && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono-tech">
+                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                  <div className="text-[10px] text-[#6b7280] uppercase">
+                    District Pop (2011)
+                  </div>
+                  <div className="text-xs font-semibold text-white mt-1">
+                    {primaryDistrict.population_2011?.toLocaleString("en-IN") ??
+                      "—"}
+                  </div>
+                </div>
+                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                  <div className="text-[10px] text-[#6b7280] uppercase">
+                    Area / Density
+                  </div>
+                  <div className="text-xs font-semibold text-white mt-1">
+                    {primaryDistrict.area_sq_km?.toLocaleString("en-IN") ?? "—"}{" "}
+                    km² · {primaryDistrict.density_per_sq_km ?? "—"}/km²
+                  </div>
+                </div>
+                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                  <div className="text-[10px] text-[#6b7280] uppercase">
+                    District HQ
+                  </div>
+                  <div className="text-xs font-semibold text-white mt-1">
+                    {primaryDistrict.headquarters ?? primaryDistrict.name} (
+                    {primaryDistrict.code})
+                  </div>
+                </div>
+                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
+                  <div className="text-[10px] text-[#6b7280] uppercase">
+                    LGD Code
+                  </div>
+                  <div className="text-xs font-semibold text-white mt-1">
+                    {primaryDistrict.lgd_code} ·{" "}
+                    {primaryDistrict.tehsils_count} tehsils
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Tehsils Breakdown */}
+            <div>
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+                Tehsils Covered ({tehsils.length})
+              </div>
+              {tehsils.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {tehsils.map((t, i) => (
+                    <span
+                      key={`${t.name}-${i}`}
+                      className="inline-flex items-center gap-1.5 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#e5e7eb]"
+                    >
+                      <span>{t.name}</span>
+                      {t.detail && (
+                        <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                          {t.detail}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#6b7280]">
+                  No rural tehsil-village mapping listed in LGD.
+                </p>
+              )}
+            </div>
+
+            {/* Towns / Urban Bodies Breakdown */}
+            <div>
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+                Towns &amp; Urban Bodies ({towns.length})
+              </div>
+              {towns.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {towns.map((t, i) => (
+                    <span
+                      key={`${t.name}-${i}`}
+                      className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${
+                        t.flagged
+                          ? "border-[#eab308]/40 bg-[#eab308]/10 text-[#fef08a]"
+                          : "border-[#242424] bg-[#0a0a0a] text-[#e5e7eb]"
+                      }`}
+                    >
+                      <span>{t.name}</span>
+                      {t.detail && (
+                        <span className="font-mono-tech text-[10px] opacity-80">
+                          {t.detail}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#6b7280]">
+                  No town wards listed under this seat in LGD.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Research Notes + Linked Ground Ops */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Research Scratchpad */}
+          <div className="lg:col-span-5 rounded-md border border-[#242424] bg-[#111111] p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-white">
+                Constituency Research Brief
+              </h2>
+              <button
+                type="button"
+                onClick={handleSaveNotes}
+                disabled={saveState === "saving"}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] disabled:opacity-60 transition-colors"
+              >
+                {saveState === "saved" ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" /> Saved
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-3.5 w-3.5" /> Save Brief
+                  </>
+                )}
+              </button>
+            </div>
+            <textarea
+              value={notes}
+              onChange={(e) => setDraftNotes(e.target.value)}
+              rows={7}
+              placeholder={`Add local caste/community dynamics, key panchayat leaders, booth-level notes, or episode hooks for #${c.no} ${c.name}...`}
+              className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-3 text-xs text-white placeholder:text-[#545454] focus:outline-none focus:border-[#ff8800] leading-relaxed"
+            />
+            {saveMessage && (
+              <div className="font-mono-tech text-[11px] text-[#22c55e]">
+                {saveMessage}
+              </div>
+            )}
+          </div>
+
+          {/* Linked Ground Modules */}
+          <div className="lg:col-span-7 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+              <h2 className="font-display text-base font-bold text-white">
+                Linked Ground Operations
+              </h2>
+              <div className="font-mono-tech text-[11px] text-[#8a8a8a]">
+                {issues.length} Issues · {stories.length} Stories ·{" "}
+                {visits.length} Visits · {evidence.length} Evidence ·{" "}
+                {episodes.length} Episodes
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              {/* Issues */}
+              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#ff8800]">
+                  <span className="flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Issues (
+                    {issues.length})
+                  </span>
+                  <Link href="/issues" className="hover:underline">
+                    Manage →
+                  </Link>
+                </div>
+                {issues.length > 0 ? (
+                  issues.map((iss) => (
+                    <div key={iss.id} className="text-xs text-[#e5e7eb]">
+                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                        [{iss.category}]
+                      </span>{" "}
+                      {iss.title}
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-[#545454]">
+                    No issues logged yet for {c.name}.
+                  </div>
+                )}
+              </div>
+
+              {/* Stories */}
+              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#38bdf8]">
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5" /> Story Leads (
+                    {stories.length})
+                  </span>
+                  <Link href="/stories" className="hover:underline">
+                    Manage →
+                  </Link>
+                </div>
+                {stories.length > 0 ? (
+                  stories.map((st) => (
+                    <div key={st.id} className="text-xs text-[#e5e7eb]">
+                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                        [{st.status}]
+                      </span>{" "}
+                      {st.title}
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-[#545454]">
+                    No story leads captured yet.
+                  </div>
+                )}
+              </div>
+
+              {/* Visits */}
+              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#22c55e]">
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5" /> Ground Visits (
+                    {visits.length})
+                  </span>
+                  <Link href="/visits" className="hover:underline">
+                    Planner →
+                  </Link>
+                </div>
+                {visits.length > 0 ? (
+                  visits.map((v) => (
+                    <div key={v.id} className="text-xs text-[#e5e7eb]">
+                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                        {v.visit_date}:
+                      </span>{" "}
+                      {v.location_name} ({v.contact_name})
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-xs text-[#545454]">
+                    No visits scheduled yet.
+                  </div>
+                )}
+              </div>
+
+              {/* Evidence & Episodes */}
+              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#e5e7eb]">
+                  <span className="flex items-center gap-1.5">
+                    <Clapperboard className="h-3.5 w-3.5 text-[#ff8800]" />{" "}
+                    Episodes ({episodes.length}) &amp; Vault ({evidence.length})
+                  </span>
+                  <Link
+                    href="/pipeline"
+                    className="text-[#ff8800] hover:underline"
+                  >
+                    Pipeline →
+                  </Link>
+                </div>
+                {episodes.length > 0 || evidence.length > 0 ? (
+                  <div className="space-y-1">
+                    {episodes.map((ep) => (
+                      <div key={ep.id} className="text-xs text-[#e5e7eb]">
+                        <span className="font-mono-tech text-[10px] text-[#ff8800]">
+                          [{ep.stage}]
+                        </span>{" "}
+                        {ep.title}
+                      </div>
+                    ))}
+                    {evidence.map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="text-xs text-[#9ca3af] flex items-center gap-1"
+                      >
+                        <Archive className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{ev.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs text-[#545454]">
+                    No episodes or evidence items linked yet.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Neighboring / Peer Seats */}
+        <section className="rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+                Other Seats in {c.primary_district} District (
+                {sameDistrictSeats.length})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {sameDistrictSeats.length > 0 ? (
+                  sameDistrictSeats.map((s) => (
+                    <Link
+                      key={s.no}
+                      href={`/constituencies/${s.no}`}
+                      className="rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                    >
+                      <span className="font-mono-tech text-[#ff8800] mr-1">
+                        #{s.no}
+                      </span>
+                      {s.name}
+                      <span
+                        className="font-mono-tech text-[10px] ml-1.5"
+                        style={{ color: getPartyColor(s.current_party) }}
+                      >
+                        {s.current_party}
+                      </span>
+                    </Link>
+                  ))
+                ) : (
+                  <span className="text-xs text-[#6b7280]">
+                    Only constituency in {c.primary_district}.
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+                Peer Seats in {c.lok_sabha_name} Lok Sabha (
+                {sameLokSabhaSeats.length})
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {sameLokSabhaSeats.map((s) => (
+                  <Link
+                    key={s.no}
+                    href={`/constituencies/${s.no}`}
+                    className="rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                  >
+                    <span className="font-mono-tech text-[#ff8800] mr-1">
+                      #{s.no}
+                    </span>
+                    {s.name}
+                    <span
+                      className="font-mono-tech text-[10px] ml-1.5"
+                      style={{ color: getPartyColor(s.current_party) }}
+                    >
+                      {s.current_party}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+}
