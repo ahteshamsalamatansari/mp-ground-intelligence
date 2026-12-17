@@ -1,83 +1,82 @@
 "use client";
 
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
+  CalendarDays,
+  Clapperboard,
+  FileText,
   Kanban,
   List,
+  MapPin,
   Pencil,
   Plus,
-  Search,
   Sparkles,
   Trash2,
-  User,
-  X,
+  UserRound,
 } from "lucide-react";
 import { ConstituencySelect } from "@/components/ops/ConstituencySelect";
-import { AppShell } from "@/components/shell/AppShell";
+import { useCreateIntent } from "@/components/shell/useCreateIntent";
+import {
+  Badge,
+  ConfirmDialog,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  Modal,
+  PageHeader,
+  STAGE_TONE,
+  SearchInput,
+  Segmented,
+  SourceModeBadge,
+} from "@/components/ui/primitives";
 import { useOpsCollection } from "@/lib/hooks/useOpsCollection";
-import type {
-  DashboardSnapshot,
-  Episode,
-  EpisodeStage,
-  GroundIssue,
-  StoryLead,
-} from "@/types/mp-intel";
+import type { DashboardSnapshot, Episode, EpisodeStage, GroundIssue, StoryLead } from "@/types/mp-intel";
 
 interface EpisodePipelineViewProps {
   snapshot: DashboardSnapshot;
+  autoCreate?: boolean;
 }
 
-const STAGES: EpisodeStage[] = [
-  "Research",
-  "Script",
-  "Shoot",
-  "Edit",
-  "Published",
-];
+/** Workflow stages as stored in the data model (see supabase/migrations). */
+const STAGES: EpisodeStage[] = ["Research", "Script", "Shoot", "Edit", "Published"];
 
-const STAGE_ACCENT: Record<EpisodeStage, string> = {
-  Research: "#8a8a8a",
-  Script: "#38bdf8",
-  Shoot: "#eab308",
-  Edit: "#ff8800",
-  Published: "#22c55e",
+const STAGE_HINT: Record<EpisodeStage, string> = {
+  Research: "Gathering facts & sources",
+  Script: "Writing & outlining",
+  Shoot: "Ready to shoot / in the field",
+  Edit: "Editing & review",
+  Published: "Live",
 };
 
-export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
-  const { items: episodes, busy, error, createItem, updateItem, deleteItem } =
-    useOpsCollection<Episode>(
-      "episodes",
-      snapshot.episodes,
-      snapshot.sourceMode,
-      snapshot.constituencies
-    );
+function formatDate(iso?: string | null) {
+  if (!iso) return "No date";
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
 
-  const { items: stories } = useOpsCollection<StoryLead>(
-    "stories",
-    snapshot.stories,
+export function EpisodePipelineView({ snapshot, autoCreate = false }: EpisodePipelineViewProps) {
+  const { items: episodes, busy, error, createItem, updateItem, deleteItem } = useOpsCollection<Episode>(
+    "episodes",
+    snapshot.episodes,
     snapshot.sourceMode,
     snapshot.constituencies
   );
-
-  const { items: issues } = useOpsCollection<GroundIssue>(
-    "issues",
-    snapshot.issues,
-    snapshot.sourceMode,
-    snapshot.constituencies
-  );
+  const { items: stories } = useOpsCollection<StoryLead>("stories", snapshot.stories, snapshot.sourceMode, snapshot.constituencies);
+  const { items: issues } = useOpsCollection<GroundIssue>("issues", snapshot.issues, snapshot.sourceMode, snapshot.constituencies);
 
   const [query, setQuery] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverStage, setDragOverStage] = useState<EpisodeStage | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Episode | null>(null);
 
-  // Modal state
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(autoCreate);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [constituencyNo, setConstituencyNo] = useState<number>(1);
   const [storyId, setStoryId] = useState<string>("");
@@ -91,22 +90,16 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
 
   const assignees = useMemo(() => {
     const set = new Set<string>();
-    episodes.forEach((ep) => {
-      if (ep.assignee) set.add(ep.assignee);
-    });
+    episodes.forEach((ep) => ep.assignee && set.add(ep.assignee));
     return Array.from(set).sort();
   }, [episodes]);
 
-  const storyById = useMemo(
-    () => new Map(stories.map((s) => [s.id, s])),
-    [stories]
-  );
+  const storyById = useMemo(() => new Map(stories.map((s) => [s.id, s])), [stories]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return episodes.filter((ep) => {
-      if (assigneeFilter !== "ALL" && ep.assignee !== assigneeFilter)
-        return false;
+      if (assigneeFilter !== "ALL" && ep.assignee !== assigneeFilter) return false;
       if (!q) return true;
       return (
         ep.title.toLowerCase().includes(q) ||
@@ -119,16 +112,8 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
   }, [episodes, query, assigneeFilter]);
 
   const byStage = useMemo(() => {
-    const map: Record<EpisodeStage, Episode[]> = {
-      Research: [],
-      Script: [],
-      Shoot: [],
-      Edit: [],
-      Published: [],
-    };
-    for (const ep of filtered) {
-      map[ep.stage].push(ep);
-    }
+    const map: Record<EpisodeStage, Episode[]> = { Research: [], Script: [], Shoot: [], Edit: [], Published: [] };
+    for (const ep of filtered) map[ep.stage]?.push(ep);
     return map;
   }, [filtered]);
 
@@ -139,13 +124,12 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
     setTitle("");
     setStage(defaultStage);
     setAssignee("Editorial Desk");
-    setTargetDate(
-      new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
-    );
+    setTargetDate(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
     setScriptNotes("");
     setAiProvider(null);
     setFormOpen(true);
   };
+  useCreateIntent("episodes", () => openCreate(), autoCreate);
 
   const openEdit = (ep: Episode) => {
     setEditingId(ep.id);
@@ -172,10 +156,7 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
       target_publish_date: targetDate || null,
       script_notes: scriptNotes.trim(),
     };
-
-    const ok = editingId
-      ? await updateItem(editingId, payload)
-      : Boolean(await createItem(payload));
+    const ok = editingId ? await updateItem(editingId, payload) : Boolean(await createItem(payload));
     if (ok) setFormOpen(false);
   };
 
@@ -189,10 +170,7 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
     setAiProvider(null);
     try {
       const linkedStory = storyId ? storyById.get(storyId) : null;
-      const seatIssues = issues
-        .filter((i) => i.constituency_no === constituencyNo)
-        .map((i) => `${i.category}: ${i.title}`);
-
+      const seatIssues = issues.filter((i) => i.constituency_no === constituencyNo).map((i) => `${i.category}: ${i.title}`);
       const res = await fetch("/api/ai/script-brief", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -203,10 +181,7 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
           issues: seatIssues,
         }),
       });
-      const data = (await res.json()) as {
-        outline?: string;
-        provider?: string;
-      };
+      const data = (await res.json()) as { outline?: string; provider?: string };
       if (data.outline) {
         setScriptNotes(data.outline);
         setAiProvider(data.provider ?? null);
@@ -216,480 +191,376 @@ export function EpisodePipelineView({ snapshot }: EpisodePipelineViewProps) {
     }
   };
 
-  return (
-    <AppShell
-      sourceMode={snapshot.sourceMode}
-      constituencies={snapshot.constituencies}
-      counts={{
-        constituencies: snapshot.constituencies.length,
-        issues: issues.length,
-        stories: stories.length,
-        visits: snapshot.visits.length,
-        evidence: snapshot.evidence.length,
-        episodes: episodes.length,
-      }}
-    >
-      <div className="max-w-[1440px] mx-auto space-y-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#242424] pb-4">
-          <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#ff8800]">
-              Hour 5 // Research → Script → Shoot → Edit → Published
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-              Episode Pipeline
-            </h1>
-            <p className="text-xs sm:text-sm text-[#8a8a8a] mt-1">
-              Drag episodes across production stages, link stories, and
-              generate constituency script briefs.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setViewMode("kanban")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border font-mono-tech text-xs ${
-                viewMode === "kanban"
-                  ? "border-[#ff8800] bg-[#ff8800]/15 text-white"
-                  : "border-[#242424] bg-[#111111] text-[#8a8a8a]"
-              }`}
-            >
-              <Kanban className="h-3.5 w-3.5" /> Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border font-mono-tech text-xs ${
-                viewMode === "list"
-                  ? "border-[#ff8800] bg-[#ff8800]/15 text-white"
-                  : "border-[#242424] bg-[#111111] text-[#8a8a8a]"
-              }`}
-            >
-              <List className="h-3.5 w-3.5" /> List
-            </button>
-            <button
-              type="button"
-              onClick={() => openCreate("Research")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-colors"
-            >
-              <Plus className="h-4 w-4" /> New Episode
-            </button>
-          </div>
-        </div>
+  const confirmDelete = async () => {
+    if (deleteTarget && (await deleteItem(deleteTarget.id))) setDeleteTarget(null);
+  };
 
-        {/* Filters */}
-        <div className="rounded-md border border-[#242424] bg-[#111111] p-3 flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[220px]">
-            <Search className="h-3.5 w-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search episode title, seat #, assignee, or script notes..."
-              className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] pl-9 pr-3 text-xs text-white placeholder:text-[#545454] font-mono-tech focus:outline-none focus:border-[#ff8800]"
-            />
-          </div>
-          <select
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 text-xs text-white font-mono-tech focus:outline-none focus:border-[#ff8800]"
+  const EpisodeCard = ({ ep }: { ep: Episode }) => {
+    const idx = STAGES.indexOf(ep.stage);
+    const story = ep.story_id ? storyById.get(ep.story_id) : undefined;
+    return (
+      <div
+        draggable
+        onDragStart={(e) => {
+          setDraggedId(ep.id);
+          e.dataTransfer.setData("text/plain", ep.id);
+          e.dataTransfer.effectAllowed = "move";
+        }}
+        onDragEnd={() => {
+          setDraggedId(null);
+          setDragOverStage(null);
+        }}
+        className={`card group cursor-grab p-3 transition-shadow hover:shadow-pop active:cursor-grabbing ${draggedId === ep.id ? "opacity-40" : ""}`}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <button type="button" onClick={() => openEdit(ep)} className="text-left text-[13px] font-semibold leading-snug text-fg hover:text-accent-ink">
+            {ep.title}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(ep)}
+            className="btn btn-ghost btn-danger btn-icon btn-sm shrink-0 opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+            aria-label={`Delete ${ep.title}`}
           >
-            <option value="ALL">All Units / Assignees</option>
-            {assignees.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
         </div>
+        <div className="mt-2 space-y-1 text-[12px] text-fg-muted">
+          <Link href={`/constituencies/${ep.constituency_no}`} className="flex items-center gap-1.5 hover:text-fg">
+            <MapPin className="h-3 w-3" /> AC {ep.constituency_no} · {ep.constituency_name}
+          </Link>
+          {story && (
+            <div className="flex items-center gap-1.5 truncate" title={story.title}>
+              <Sparkles className="h-3 w-3 shrink-0" /> <span className="truncate">{story.title}</span>
+            </div>
+          )}
+          {ep.script_notes && (
+            <div className="flex items-center gap-1.5">
+              <FileText className="h-3 w-3" /> Script notes
+            </div>
+          )}
+        </div>
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2 text-[11.5px] text-fg-muted">
+          <span className="inline-flex min-w-0 items-center gap-1 truncate">
+            <UserRound className="h-3 w-3 shrink-0" /> {ep.assignee}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 tabular">
+            <CalendarDays className="h-3 w-3" /> {formatDate(ep.target_publish_date)}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center justify-between">
+          <button
+            type="button"
+            disabled={idx <= 0 || busy}
+            onClick={() => moveStage(ep, STAGES[idx - 1])}
+            className="btn btn-ghost btn-sm px-1.5 disabled:invisible"
+            aria-label={`Move ${ep.title} back to ${STAGES[idx - 1] ?? ""}`}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={idx >= STAGES.length - 1 || busy}
+            onClick={() => moveStage(ep, STAGES[idx + 1])}
+            className="btn btn-ghost btn-sm px-1.5 text-[11.5px] disabled:invisible"
+            aria-label={`Move ${ep.title} to ${STAGES[idx + 1] ?? ""}`}
+          >
+            {STAGES[idx + 1]} <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  };
 
-        {error && (
-          <div className="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 font-mono-tech text-xs text-[#fca5a5]">
-            {error}
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Production"
+        title="Episode Pipeline"
+        description="Every episode from research to publication. Drag cards between stages, or use the arrows for keyboard-friendly moves."
+        meta={<SourceModeBadge mode={snapshot.sourceMode} />}
+        actions={
+          <>
+            <Segmented
+              label="View"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "kanban", label: "Board", icon: Kanban },
+                { value: "list", label: "List", icon: List },
+              ]}
+            />
+            <button type="button" onClick={() => openCreate()} className="btn btn-primary">
+              <Plus className="h-4 w-4" /> New episode
+            </button>
+          </>
+        }
+      />
+
+      {/* Stage progress summary */}
+      <div className="card flex overflow-x-auto">
+        {STAGES.map((st, i) => (
+          <div key={st} className={`min-w-[96px] flex-1 px-3 py-2.5 ${i > 0 ? "border-l border-line" : ""}`}>
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-fg-muted">
+              <span className={`h-1.5 w-1.5 rounded-full ${st === "Published" ? "bg-success" : st === "Edit" ? "bg-accent" : st === "Shoot" ? "bg-warning" : st === "Script" ? "bg-info" : "bg-fg-subtle"}`} />
+              <span className="truncate">{st}</span>
+            </div>
+            <div className="mt-0.5 text-[20px] font-bold text-fg tabular">{episodes.filter((e) => e.stage === st).length}</div>
           </div>
-        )}
+        ))}
+      </div>
 
-        {/* KANBAN BOARD */}
-        {viewMode === "kanban" ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-            {STAGES.map((st, stageIdx) => {
-              const items = byStage[st];
-              const accent = STAGE_ACCENT[st];
-              const isDropTarget = dragOverStage === st;
+      <div className="card flex flex-wrap items-center gap-2 p-2.5">
+        <SearchInput value={query} onChange={setQuery} placeholder="Search title, seat, assignee or script notes…" className="min-w-[220px] flex-1" />
+        <select aria-label="Assignee" value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className="field w-auto">
+          <option value="ALL">All assignees</option>
+          {assignees.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </div>
 
-              return (
+      <ErrorBanner message={error} />
+
+      {viewMode === "kanban" ? (
+        <LayoutGroup>
+          <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+            <div className="grid min-w-[1100px] grid-cols-5 gap-3">
+              {STAGES.map((st) => (
                 <div
                   key={st}
                   onDragOver={(e) => {
                     e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
                     setDragOverStage(st);
                   }}
-                  onDragLeave={() => setDragOverStage(null)}
+                  onDragLeave={() => setDragOverStage((d) => (d === st ? null : d))}
                   onDrop={async (e) => {
                     e.preventDefault();
-                    setDragOverStage(null);
-                    const id =
-                      draggedId || e.dataTransfer.getData("text/plain");
+                    const id = e.dataTransfer.getData("text/plain") || draggedId;
                     const ep = episodes.find((x) => x.id === id);
-                    if (ep) await moveStage(ep, st);
+                    setDragOverStage(null);
                     setDraggedId(null);
+                    if (ep) await moveStage(ep, st);
                   }}
-                  className={`rounded-md border p-3 flex flex-col gap-3 min-h-[420px] transition-colors ${
-                    isDropTarget
-                      ? "border-[#ff8800] bg-[#ff8800]/5"
-                      : "border-[#242424] bg-[#0a0a0a]"
+                  className={`flex min-h-[420px] flex-col rounded-xl border p-2 transition-colors ${
+                    dragOverStage === st ? "border-accent bg-accent/6" : "border-line bg-surface-2/60"
                   }`}
                 >
-                  {/* Column Header */}
-                  <div className="flex items-center justify-between border-b border-[#1f1f1f] pb-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: accent }}
-                      />
-                      <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
+                  <div className="flex items-start justify-between px-1.5 pb-2 pt-1">
+                    <div>
+                      <Badge tone={STAGE_TONE[st]} dot>
                         {st}
-                      </span>
+                      </Badge>
+                      <div className="mt-1 text-[11px] text-fg-subtle">{STAGE_HINT[st]}</div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-[#161616] text-[#9ca3af]">
-                        {items.length}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => openCreate(st)}
-                        className="p-0.5 text-[#6b7280] hover:text-[#ff8800]"
-                        aria-label={`Add episode to ${st}`}
-                      >
+                    <div className="flex items-center gap-1">
+                      <span className="text-[12px] text-fg-muted tabular">{byStage[st].length}</span>
+                      <button type="button" onClick={() => openCreate(st)} className="btn btn-ghost btn-icon btn-sm" aria-label={`Add episode to ${st}`}>
                         <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
-
-                  {/* Episode Cards */}
-                  <div className="space-y-2.5 flex-1">
-                    {items.map((ep) => (
-                      <div
-                        key={ep.id}
-                        draggable
-                        onDragStart={(e) => {
-                          setDraggedId(ep.id);
-                          e.dataTransfer.setData("text/plain", ep.id);
-                        }}
-                        onDragEnd={() => {
-                          setDraggedId(null);
-                          setDragOverStage(null);
-                        }}
-                        className="rounded border border-[#242424] bg-[#111111] p-3 space-y-2 hover:border-[#3a3a3a] cursor-grab active:cursor-grabbing"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <Link
-                            href={`/constituencies/${ep.constituency_no}`}
-                            className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] hover:underline truncate"
-                          >
-                            #{ep.constituency_no} {ep.constituency_name}
-                          </Link>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => openEdit(ep)}
-                              className="p-1 text-[#6b7280] hover:text-white"
-                              aria-label="Edit episode"
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteItem(ep.id)}
-                              className="p-1 text-[#6b7280] hover:text-[#ef4444]"
-                              aria-label="Delete episode"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <h3 className="text-xs font-semibold text-white leading-snug">
-                          {ep.title}
-                        </h3>
-
-                        {ep.script_notes && (
-                          <p className="text-[11px] text-[#8a8a8a] line-clamp-2 leading-relaxed">
-                            {ep.script_notes}
-                          </p>
-                        )}
-
-                        <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#6b7280] pt-1 border-t border-[#1c1c1c]">
-                          <span className="inline-flex items-center gap-1 truncate">
-                            <User className="h-2.5 w-2.5" />
-                            {ep.assignee}
-                          </span>
-                          {ep.target_publish_date && (
-                            <span className="inline-flex items-center gap-1 shrink-0">
-                              <Calendar className="h-2.5 w-2.5" />
-                              {ep.target_publish_date}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Quick Stepper Controls */}
-                        <div className="flex items-center justify-between pt-1">
-                          <button
-                            type="button"
-                            disabled={stageIdx === 0}
-                            onClick={() =>
-                              moveStage(ep, STAGES[stageIdx - 1])
-                            }
-                            className="inline-flex items-center gap-0.5 font-mono-tech text-[10px] text-[#8a8a8a] hover:text-white disabled:opacity-25"
-                          >
-                            <ArrowLeft className="h-3 w-3" /> Prev
-                          </button>
-                          <button
-                            type="button"
-                            disabled={stageIdx === STAGES.length - 1}
-                            onClick={() =>
-                              moveStage(ep, STAGES[stageIdx + 1])
-                            }
-                            className="inline-flex items-center gap-0.5 font-mono-tech text-[10px] text-[#ff8800] hover:underline disabled:opacity-25"
-                          >
-                            Next <ArrowRight className="h-3 w-3" />
-                          </button>
-                        </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <AnimatePresence initial={false}>
+                      {byStage[st].map((ep) => (
+                        <motion.div
+                          key={ep.id}
+                          layout
+                          layoutId={`ep-${ep.id}`}
+                          initial={{ opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.98 }}
+                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          <EpisodeCard ep={ep} />
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
+                    {byStage[st].length === 0 && (
+                      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-line-strong p-4 text-center text-[12px] text-fg-subtle">
+                        Drop an episode here
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        ) : (
-          /* LIST VIEW */
-          <div className="rounded-md border border-[#242424] bg-[#111111] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#0a0a0a] font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] border-b border-[#242424]">
-                <tr>
-                  <th className="py-2.5 px-3">Episode</th>
-                  <th className="py-2.5 px-3">Constituency</th>
-                  <th className="py-2.5 px-3">Stage</th>
-                  <th className="py-2.5 px-3">Unit / Assignee</th>
-                  <th className="py-2.5 px-3">Target Publish</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
-                {filtered.map((ep) => (
-                  <tr key={ep.id} className="hover:bg-[#161616]">
-                    <td className="py-2.5 px-3 font-medium text-white">
+        </LayoutGroup>
+      ) : filtered.length === 0 ? (
+        <EmptyState icon={Clapperboard} title="No episodes match" description="Create an episode or promote a story lead from the Story Finder." />
+      ) : (
+        <div className="card overflow-x-auto">
+          <table className="data-table min-w-[820px]">
+            <thead>
+              <tr>
+                <th>Episode</th>
+                <th>Constituency</th>
+                <th>Assigned</th>
+                <th>Target date</th>
+                <th>Stage</th>
+                <th className="w-20" />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((ep) => (
+                <tr key={ep.id}>
+                  <td className="max-w-[340px]">
+                    <button type="button" onClick={() => openEdit(ep)} className="text-left font-semibold text-fg hover:text-accent-ink">
                       {ep.title}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <Link
-                        href={`/constituencies/${ep.constituency_no}`}
-                        className="font-mono-tech text-[#ff8800] hover:underline"
-                      >
-                        #{ep.constituency_no} {ep.constituency_name}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <select
-                        value={ep.stage}
-                        onChange={(e) =>
-                          moveStage(ep, e.target.value as EpisodeStage)
-                        }
-                        className="h-7 rounded border border-[#242424] bg-[#0a0a0a] px-2 font-mono-tech text-[11px] text-white"
-                      >
-                        {STAGES.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#d1d5db]">
-                      {ep.assignee}
-                    </td>
-                    <td className="py-2.5 px-3 font-mono-tech text-[#9ca3af]">
-                      {ep.target_publish_date || "—"}
-                    </td>
-                    <td className="py-2.5 px-3 text-right space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(ep)}
-                        className="p-1.5 rounded border border-[#242424] text-[#9ca3af] hover:text-white"
-                      >
+                    </button>
+                    {ep.story_id && storyById.get(ep.story_id) && (
+                      <div className="truncate text-[12px] text-fg-muted">Story: {storyById.get(ep.story_id)?.title}</div>
+                    )}
+                  </td>
+                  <td>
+                    <Link href={`/constituencies/${ep.constituency_no}`} className="text-fg hover:text-accent-ink">
+                      <span className="text-fg-subtle tabular">#{ep.constituency_no}</span> {ep.constituency_name}
+                    </Link>
+                  </td>
+                  <td className="text-fg-muted">{ep.assignee}</td>
+                  <td className="text-fg-muted tabular">{formatDate(ep.target_publish_date)}</td>
+                  <td>
+                    <select
+                      aria-label={`Stage for ${ep.title}`}
+                      value={ep.stage}
+                      onChange={(e) => moveStage(ep, e.target.value as EpisodeStage)}
+                      className="field h-7 w-auto pr-7 text-[12px]"
+                    >
+                      {STAGES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-0.5">
+                      <button type="button" onClick={() => openEdit(ep)} className="btn btn-ghost btn-icon btn-sm" aria-label={`Edit ${ep.title}`}>
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteItem(ep.id)}
-                        className="p-1.5 rounded border border-[#242424] text-[#9ca3af] hover:text-[#ef4444]"
-                      >
+                      <button type="button" onClick={() => setDeleteTarget(ep)} className="btn btn-ghost btn-danger btn-icon btn-sm" aria-label={`Delete ${ep.title}`}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        onSubmit={handleSubmit}
+        size="lg"
+        title={editingId ? "Edit episode" : "Create an episode"}
+        description="Production details, linked research and the working script."
+        footer={
+          <>
+            {editingId && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-danger mr-auto"
+                onClick={() => {
+                  const ep = episodes.find((x) => x.id === editingId);
+                  if (ep) {
+                    setFormOpen(false);
+                    setDeleteTarget(ep);
+                  }
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Delete
+              </button>
+            )}
+            <button type="button" onClick={() => setFormOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy || !title.trim()} className="btn btn-primary">
+              {editingId ? "Save changes" : "Create episode"}
+            </button>
+          </>
+        }
+      >
+        <Field label="Episode title">
+          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. EP-04: Water in Mandla's tribal belt" className="field" />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Constituency">
+            <ConstituencySelect constituencies={snapshot.constituencies} value={constituencyNo} onChange={setConstituencyNo} />
+          </Field>
+          <Field label="Linked story lead">
+            <select value={storyId} onChange={(e) => setStoryId(e.target.value)} className="field">
+              <option value="">None</option>
+              {stories.map((s) => (
+                <option key={s.id} value={s.id}>
+                  #{s.constituency_no} · {s.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Stage">
+            <select value={stage} onChange={(e) => setStage(e.target.value as EpisodeStage)} className="field">
+              {STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Assigned to">
+            <input value={assignee} onChange={(e) => setAssignee(e.target.value)} list="assignee-options" className="field" />
+            <datalist id="assignee-options">
+              {assignees.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Target publish date">
+            <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="field" />
+          </Field>
+        </div>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="label mb-0">Script notes & production outline</span>
+            <button type="button" disabled={aiBusy} onClick={handleGenerateBrief} className="btn btn-secondary btn-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+              {aiBusy ? "Generating…" : "Generate script brief"}
+            </button>
           </div>
-        )}
+          <textarea
+            rows={9}
+            value={scriptNotes}
+            onChange={(e) => setScriptNotes(e.target.value)}
+            aria-label="Script notes"
+            placeholder="Write script beats, or generate a brief from the constituency's data, issues and linked story…"
+            className="field font-mono text-[12px]"
+          />
+          {aiProvider && (
+            <p className="mt-1 text-[11.5px] text-fg-muted">
+              {aiProvider === "openai"
+                ? "Drafted with the OpenAI API — review every claim before use."
+                : "Built from the local constituency dataset (LGD + 2023 results). Add OPENAI_API_KEY for an AI-written draft."}
+            </p>
+          )}
+        </div>
+      </Modal>
 
-        {/* Create / Edit Episode Modal + AI Script Brief */}
-        {formOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmit}
-              className="w-full max-w-2xl rounded-md border border-[#242424] bg-[#111111] p-5 space-y-3.5 max-h-[90vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between border-b border-[#242424] pb-3">
-                <h2 className="font-display text-lg font-bold text-white">
-                  {editingId ? "Edit Episode Dossier" : "Create Episode"}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="text-[#8a8a8a] hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Constituency
-                  </label>
-                  <ConstituencySelect
-                    constituencies={snapshot.constituencies}
-                    value={constituencyNo}
-                    onChange={setConstituencyNo}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Source Story Lead (Optional)
-                  </label>
-                  <select
-                    value={storyId}
-                    onChange={(e) => setStoryId(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                  >
-                    <option value="">None</option>
-                    {stories.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        #{st.constituency_no} {st.title.slice(0, 42)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Episode Title
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., EP-05: Inside Sheopur's Kuno Corridor"
-                  className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Stage
-                  </label>
-                  <select
-                    value={stage}
-                    onChange={(e) => setStage(e.target.value as EpisodeStage)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                  >
-                    {STAGES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Unit / Assignee
-                  </label>
-                  <input
-                    value={assignee}
-                    onChange={(e) => setAssignee(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Target Publish Date
-                  </label>
-                  <input
-                    type="date"
-                    value={targetDate}
-                    onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Script Notes &amp; Production Outline
-                  </label>
-                  <button
-                    type="button"
-                    disabled={aiBusy}
-                    onClick={handleGenerateBrief}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#ff8800]/50 bg-[#ff8800]/10 font-mono-tech text-[11px] text-[#ff8800] hover:bg-[#ff8800] hover:text-black transition-colors disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {aiBusy
-                      ? "Generating..."
-                      : "Generate Script Brief (AI / Data)"}
-                  </button>
-                </div>
-                <textarea
-                  rows={8}
-                  value={scriptNotes}
-                  onChange={(e) => setScriptNotes(e.target.value)}
-                  placeholder="Write script beats or click 'Generate Script Brief' to pull constituency numbers, issues, and interview checklist..."
-                  className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-3 font-mono-tech text-[11px] text-white leading-relaxed focus:outline-none focus:border-[#ff8800]"
-                />
-                {aiProvider && (
-                  <div className="font-mono-tech text-[10px] text-[#22c55e]">
-                    {aiProvider === "openai"
-                      ? "Generated via OpenAI API (gpt-4o-mini)."
-                      : "Generated from verified constituency LGD & 2023 election dataset (add OPENAI_API_KEY in .env.local for LLM synthesis)."}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="px-3 py-1.5 rounded border border-[#242424] text-xs font-mono-tech text-[#9ca3af]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-4 py-1.5 rounded bg-[#ff8800] text-black text-xs font-mono-tech font-semibold hover:bg-[#ff9b26]"
-                >
-                  {editingId ? "Save Episode" : "Create Episode"}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-      </div>
-    </AppShell>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this episode?"
+        description={deleteTarget ? `“${deleteTarget.title}” will be removed from the pipeline.` : ""}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        busy={busy}
+      />
+    </div>
   );
 }

@@ -18,7 +18,8 @@ import {
   Users,
 } from "lucide-react";
 import { MPMiniSeatMap } from "@/components/map/MPGeoMap";
-import { AppShell } from "@/components/shell/AppShell";
+import { useOpsCollection } from "@/lib/hooks/useOpsCollection";
+import { SourceModeBadge } from "@/components/ui/primitives";
 import {
   getPartyBg,
   getPartyColor,
@@ -38,14 +39,21 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
     sameDistrictSeats,
     sameLokSabhaSeats,
     allConstituencies,
-    issues,
-    stories,
-    visits,
-    evidence,
-    episodes,
-    counts,
     sourceMode,
   } = data;
+
+  // Resolve ops records the same way module pages do (Supabase or browser storage),
+  // then scope them to this seat.
+  const allIssues = useOpsCollection("issues", data.issues, sourceMode, allConstituencies).items;
+  const allStories = useOpsCollection("stories", data.stories, sourceMode, allConstituencies).items;
+  const allVisits = useOpsCollection("visits", data.visits, sourceMode, allConstituencies).items;
+  const allEvidence = useOpsCollection("evidence", data.evidence, sourceMode, allConstituencies).items;
+  const allEpisodes = useOpsCollection("episodes", data.episodes, sourceMode, allConstituencies).items;
+  const issues = allIssues.filter((x) => x.constituency_no === c.no);
+  const stories = allStories.filter((x) => x.constituency_no === c.no);
+  const visits = allVisits.filter((x) => x.constituency_no === c.no);
+  const evidence = allEvidence.filter((x) => x.constituency_no === c.no);
+  const episodes = allEpisodes.filter((x) => x.constituency_no === c.no);
 
   const storageKey = `mp-intel-notes-${c.no}`;
   const storedNotes = useSyncExternalStore(
@@ -105,17 +113,12 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
   const osmUrl = `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=11/${c.lat}/${c.lng}`;
 
   return (
-    <AppShell
-      sourceMode={sourceMode}
-      constituencies={allConstituencies}
-      counts={counts}
-    >
-      <div className="max-w-[1440px] mx-auto space-y-5">
+      <div className="space-y-5">
         {/* Top Breadcrumb + Prev/Next Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/constituencies"
-            className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-[#9ca3af] hover:text-[#ff8800] transition-colors"
+            className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-fg-muted hover:text-accent-ink transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             All 230 Constituencies
@@ -125,7 +128,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
             {prevSeat && (
               <Link
                 href={`/constituencies/${prevSeat.no}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#242424] bg-[#111111] text-[#d1d5db] hover:border-[#ff8800] hover:text-white"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-line bg-surface text-fg hover:border-accent hover:text-fg"
               >
                 <ArrowLeft className="h-3 w-3" />#{prevSeat.no} {prevSeat.name}
               </Link>
@@ -133,7 +136,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
             {nextSeat && (
               <Link
                 href={`/constituencies/${nextSeat.no}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#242424] bg-[#111111] text-[#d1d5db] hover:border-[#ff8800] hover:text-white"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-line bg-surface text-fg hover:border-accent hover:text-fg"
               >
                 #{nextSeat.no} {nextSeat.name}
                 <ArrowRight className="h-3 w-3" />
@@ -143,17 +146,17 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
         </div>
 
         {/* Hero Dossier Header */}
-        <section className="rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+        <section className="card p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2 font-mono-tech text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] font-semibold">
-                  VIDHAN SABHA #{c.no}
+                <span className="px-2 py-0.5 rounded bg-accent/15 text-accent-ink font-semibold">
+                  Assembly constituency {c.no}
                 </span>
-                <span className="px-2 py-0.5 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db]">
+                <span className="px-2 py-0.5 rounded border border-line bg-surface-2 text-fg">
                   Reserved: {c.reserved_for}
                 </span>
-                <span className="px-2 py-0.5 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db]">
+                <span className="px-2 py-0.5 rounded border border-line bg-surface-2 text-fg">
                   {c.division ?? "MP"} Division
                 </span>
                 <span
@@ -163,24 +166,25 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     backgroundColor: getPartyBg(c.current_party),
                   }}
                 >
-                  {c.current_party} HELD
+                  {c.current_party} held
                 </span>
+                <SourceModeBadge mode={sourceMode} />
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-2">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-fg mt-2">
                 {c.name}
               </h1>
-              <p className="text-sm text-[#9ca3af] mt-1">
+              <p className="text-sm text-fg-muted mt-1">
                 District{c.districts.length > 1 ? "s" : ""}:{" "}
-                <strong className="text-white">
+                <strong className="text-fg">
                   {c.districts.join(", ")}
                 </strong>{" "}
                 · Lok Sabha:{" "}
-                <strong className="text-white">
+                <strong className="text-fg">
                   #{c.lok_sabha_no} {c.lok_sabha_name}
                 </strong>{" "}
                 {lokSabhaSeat && (
-                  <span className="text-[#6b7280]">
+                  <span className="text-fg-muted">
                     ({lokSabhaSeat.reserved_for})
                   </span>
                 )}
@@ -195,11 +199,11 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 href={osmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#242424] bg-[#0a0a0a] font-mono-tech text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-line bg-surface-2 font-mono-tech text-xs text-fg hover:border-accent hover:text-fg transition-colors"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#ff8800]" />
+                <MapPin className="h-3.5 w-3.5 text-accent-ink" />
                 {c.lat.toFixed(4)}°N, {c.lng.toFixed(4)}°E
-                <ExternalLink className="h-3 w-3 text-[#6b7280]" />
+                <ExternalLink className="h-3 w-3 text-fg-muted" />
               </a>
             </div>
           </div>
@@ -208,16 +212,16 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
           {(c.by_election_note || c.data_check) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
               {c.by_election_note && (
-                <div className="rounded border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-3.5 py-2.5 text-xs text-[#e0f2fe]">
-                  <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#38bdf8] font-semibold">
+                <div className="rounded border border-info/40 bg-info/10 px-3.5 py-2.5 text-xs text-info-ink">
+                  <div className="font-mono-tech text-[10px] uppercase tracking-wider text-info-ink font-semibold">
                     Post-2023 Mandate Update
                   </div>
                   <p className="mt-1">{c.by_election_note}</p>
                 </div>
               )}
               {c.data_check && (
-                <div className="rounded border border-[#eab308]/40 bg-[#eab308]/10 px-3.5 py-2.5 text-xs text-[#fef08a]">
-                  <div className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-[#eab308] font-semibold">
+                <div className="rounded border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-warning-ink">
+                  <div className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-warning-ink font-semibold">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     LGD Boundary / Mapping Check
                   </div>
@@ -231,28 +235,28 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
         {/* Election Mandate + LGD Demographics */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* 2023 Electoral Card */}
-          <div className="lg:col-span-6 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+          <div className="lg:col-span-6 card p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#ff8800]" />
-                <h2 className="font-display text-base font-bold text-white">
+                <Users className="h-4 w-4 text-accent-ink" />
+                <h2 className="font-display text-base font-bold text-fg">
                   Electoral Profile &amp; 2023 Mandate
                 </h2>
               </div>
-              <span className="font-mono-tech text-[11px] text-[#8a8a8a]">
+              <span className="font-mono-tech text-[11px] text-fg-muted">
                 MARGIN:{" "}
-                <strong className="text-white">
+                <strong className="text-fg">
                   {c.margin_2023?.toLocaleString("en-IN") ?? "—"}
                 </strong>
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 font-mono-tech">
-              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
-                <div className="text-[10px] text-[#6b7280] uppercase">
+              <div className="rounded border border-line bg-surface-2 p-3">
+                <div className="text-[10px] text-fg-muted uppercase">
                   Sitting MLA
                 </div>
-                <div className="text-sm font-semibold text-white mt-1">
+                <div className="text-sm font-semibold text-fg mt-1">
                   {c.current_mla}
                 </div>
                 <div
@@ -262,27 +266,27 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   {c.current_party}
                 </div>
               </div>
-              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
-                <div className="text-[10px] text-[#6b7280] uppercase">
+              <div className="rounded border border-line bg-surface-2 p-3">
+                <div className="text-[10px] text-fg-muted uppercase">
                   2023 Electorate
                 </div>
-                <div className="text-sm font-semibold text-white mt-1">
+                <div className="text-sm font-semibold text-fg mt-1">
                   {c.electorate_2023?.toLocaleString("en-IN") ?? "—"}
                 </div>
-                <div className="text-[11px] text-[#8a8a8a] mt-0.5">
+                <div className="text-[11px] text-fg-muted mt-0.5">
                   Registered Voters
                 </div>
               </div>
-              <div className="rounded border border-[#242424] bg-[#0a0a0a] p-3">
-                <div className="text-[10px] text-[#6b7280] uppercase">
+              <div className="rounded border border-line bg-surface-2 p-3">
+                <div className="text-[10px] text-fg-muted uppercase">
                   Est. Turnout
                 </div>
-                <div className="text-sm font-semibold text-white mt-1">
+                <div className="text-sm font-semibold text-fg mt-1">
                   {c.est_turnout_pct_2023
                     ? `${c.est_turnout_pct_2023}%`
                     : "—"}
                 </div>
-                <div className="text-[11px] text-[#8a8a8a] mt-0.5">
+                <div className="text-[11px] text-fg-muted mt-0.5">
                   Assembly 2023
                 </div>
               </div>
@@ -293,7 +297,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
                   <span>
-                    <strong className="text-white">{c.winner_2023}</strong>{" "}
+                    <strong className="text-fg">{c.winner_2023}</strong>{" "}
                     <span
                       className="font-mono-tech text-[11px]"
                       style={{ color: getPartyColor(c.winner_party_2023) }}
@@ -301,12 +305,12 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                       ({c.winner_party_2023} · 2023 Winner)
                     </span>
                   </span>
-                  <span className="font-mono-tech text-white">
+                  <span className="font-mono-tech text-fg">
                     {c.winner_votes_2023?.toLocaleString("en-IN") ?? "—"} (
                     {c.winner_pct_2023 ?? "—"}%)
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
+                <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{
@@ -325,7 +329,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
                     <span>
-                      <strong className="text-[#d1d5db]">
+                      <strong className="text-fg">
                         {c.runner_up_2023}
                       </strong>{" "}
                       <span
@@ -337,12 +341,12 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                         ({c.runner_up_party_2023} · Runner-up)
                       </span>
                     </span>
-                    <span className="font-mono-tech text-[#d1d5db]">
+                    <span className="font-mono-tech text-fg">
                       {c.runner_up_votes_2023?.toLocaleString("en-IN") ?? "—"} (
                       {c.runner_up_pct_2023 ?? "—"}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#1a1a1a] overflow-hidden">
+                  <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{
@@ -361,53 +365,53 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
           </div>
 
           {/* District Demographics & LGD Footprint */}
-          <div className="lg:col-span-6 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
+          <div className="lg:col-span-6 card p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[#ff8800]" />
-                <h2 className="font-display text-base font-bold text-white">
+                <Building2 className="h-4 w-4 text-accent-ink" />
+                <h2 className="font-display text-base font-bold text-fg">
                   Administrative &amp; District Context
                 </h2>
               </div>
-              <span className="font-mono-tech text-[11px] text-[#8a8a8a]">
+              <span className="font-mono-tech text-[11px] text-fg-muted">
                 {c.villages_count} VILLAGES · {c.urban_wards_count} WARDS
               </span>
             </div>
 
             {primaryDistrict && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono-tech">
-                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                  <div className="text-[10px] text-[#6b7280] uppercase">
+                <div className="rounded border border-line bg-surface-2 p-2.5">
+                  <div className="text-[10px] text-fg-muted uppercase">
                     District Pop (2011)
                   </div>
-                  <div className="text-xs font-semibold text-white mt-1">
+                  <div className="text-xs font-semibold text-fg mt-1">
                     {primaryDistrict.population_2011?.toLocaleString("en-IN") ??
                       "—"}
                   </div>
                 </div>
-                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                  <div className="text-[10px] text-[#6b7280] uppercase">
+                <div className="rounded border border-line bg-surface-2 p-2.5">
+                  <div className="text-[10px] text-fg-muted uppercase">
                     Area / Density
                   </div>
-                  <div className="text-xs font-semibold text-white mt-1">
+                  <div className="text-xs font-semibold text-fg mt-1">
                     {primaryDistrict.area_sq_km?.toLocaleString("en-IN") ?? "—"}{" "}
                     km² · {primaryDistrict.density_per_sq_km ?? "—"}/km²
                   </div>
                 </div>
-                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                  <div className="text-[10px] text-[#6b7280] uppercase">
+                <div className="rounded border border-line bg-surface-2 p-2.5">
+                  <div className="text-[10px] text-fg-muted uppercase">
                     District HQ
                   </div>
-                  <div className="text-xs font-semibold text-white mt-1">
+                  <div className="text-xs font-semibold text-fg mt-1">
                     {primaryDistrict.headquarters ?? primaryDistrict.name} (
                     {primaryDistrict.code})
                   </div>
                 </div>
-                <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                  <div className="text-[10px] text-[#6b7280] uppercase">
+                <div className="rounded border border-line bg-surface-2 p-2.5">
+                  <div className="text-[10px] text-fg-muted uppercase">
                     LGD Code
                   </div>
-                  <div className="text-xs font-semibold text-white mt-1">
+                  <div className="text-xs font-semibold text-fg mt-1">
                     {primaryDistrict.lgd_code} ·{" "}
                     {primaryDistrict.tehsils_count} tehsils
                   </div>
@@ -417,7 +421,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
 
             {/* Tehsils Breakdown */}
             <div>
-              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-fg-muted mb-2">
                 Tehsils Covered ({tehsils.length})
               </div>
               {tehsils.length > 0 ? (
@@ -425,11 +429,11 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   {tehsils.map((t, i) => (
                     <span
                       key={`${t.name}-${i}`}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#e5e7eb]"
+                      className="inline-flex items-center gap-1.5 rounded border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg"
                     >
                       <span>{t.name}</span>
                       {t.detail && (
-                        <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                        <span className="font-mono-tech text-[10px] text-fg-muted">
                           {t.detail}
                         </span>
                       )}
@@ -437,7 +441,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-[#6b7280]">
+                <p className="text-xs text-fg-muted">
                   No rural tehsil-village mapping listed in LGD.
                 </p>
               )}
@@ -445,7 +449,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
 
             {/* Towns / Urban Bodies Breakdown */}
             <div>
-              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-fg-muted mb-2">
                 Towns &amp; Urban Bodies ({towns.length})
               </div>
               {towns.length > 0 ? (
@@ -455,8 +459,8 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                       key={`${t.name}-${i}`}
                       className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs ${
                         t.flagged
-                          ? "border-[#eab308]/40 bg-[#eab308]/10 text-[#fef08a]"
-                          : "border-[#242424] bg-[#0a0a0a] text-[#e5e7eb]"
+                          ? "border-warning/40 bg-warning/10 text-warning-ink"
+                          : "border-line bg-surface-2 text-fg"
                       }`}
                     >
                       <span>{t.name}</span>
@@ -469,7 +473,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-[#6b7280]">
+                <p className="text-xs text-fg-muted">
                   No town wards listed under this seat in LGD.
                 </p>
               )}
@@ -480,16 +484,16 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
         {/* Research Notes + Linked Ground Ops */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Research Scratchpad */}
-          <div className="lg:col-span-5 rounded-md border border-[#242424] bg-[#111111] p-5 flex flex-col gap-3">
+          <div className="lg:col-span-5 card p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-bold text-white">
+              <h2 className="font-display text-base font-bold text-fg">
                 Constituency Research Brief
               </h2>
               <button
                 type="button"
                 onClick={handleSaveNotes}
                 disabled={saveState === "saving"}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] disabled:opacity-60 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent text-accent-fg font-mono-tech text-xs font-semibold hover:bg-accent-hover disabled:opacity-60 transition-colors"
               >
                 {saveState === "saved" ? (
                   <>
@@ -507,22 +511,22 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
               onChange={(e) => setDraftNotes(e.target.value)}
               rows={7}
               placeholder={`Add local caste/community dynamics, key panchayat leaders, booth-level notes, or episode hooks for #${c.no} ${c.name}...`}
-              className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-3 text-xs text-white placeholder:text-[#545454] focus:outline-none focus:border-[#ff8800] leading-relaxed"
+              className="w-full rounded border border-line bg-input p-3 text-xs text-fg placeholder:text-fg-subtle focus:outline-none focus:border-accent leading-relaxed"
             />
             {saveMessage && (
-              <div className="font-mono-tech text-[11px] text-[#22c55e]">
+              <div className="font-mono-tech text-[11px] text-success-ink">
                 {saveMessage}
               </div>
             )}
           </div>
 
           {/* Linked Ground Modules */}
-          <div className="lg:col-span-7 rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#242424] pb-3">
-              <h2 className="font-display text-base font-bold text-white">
+          <div className="lg:col-span-7 card p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h2 className="font-display text-base font-bold text-fg">
                 Linked Ground Operations
               </h2>
-              <div className="font-mono-tech text-[11px] text-[#8a8a8a]">
+              <div className="font-mono-tech text-[11px] text-fg-muted">
                 {issues.length} Issues · {stories.length} Stories ·{" "}
                 {visits.length} Visits · {evidence.length} Evidence ·{" "}
                 {episodes.length} Episodes
@@ -531,8 +535,8 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
 
             <div className="grid sm:grid-cols-2 gap-3">
               {/* Issues */}
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
-                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#ff8800]">
+              <div className="rounded border border-line bg-surface-2 p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-accent-ink">
                   <span className="flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5" /> Issues (
                     {issues.length})
@@ -543,23 +547,23 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 </div>
                 {issues.length > 0 ? (
                   issues.map((iss) => (
-                    <div key={iss.id} className="text-xs text-[#e5e7eb]">
-                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                    <div key={iss.id} className="text-xs text-fg">
+                      <span className="font-mono-tech text-[10px] text-fg-muted">
                         [{iss.category}]
                       </span>{" "}
                       {iss.title}
                     </div>
                   ))
                 ) : (
-                  <div className="text-xs text-[#545454]">
+                  <div className="text-xs text-fg-subtle">
                     No issues logged yet for {c.name}.
                   </div>
                 )}
               </div>
 
               {/* Stories */}
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
-                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#38bdf8]">
+              <div className="rounded border border-line bg-surface-2 p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-info-ink">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5" /> Story Leads (
                     {stories.length})
@@ -570,23 +574,23 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 </div>
                 {stories.length > 0 ? (
                   stories.map((st) => (
-                    <div key={st.id} className="text-xs text-[#e5e7eb]">
-                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                    <div key={st.id} className="text-xs text-fg">
+                      <span className="font-mono-tech text-[10px] text-fg-muted">
                         [{st.status}]
                       </span>{" "}
                       {st.title}
                     </div>
                   ))
                 ) : (
-                  <div className="text-xs text-[#545454]">
+                  <div className="text-xs text-fg-subtle">
                     No story leads captured yet.
                   </div>
                 )}
               </div>
 
               {/* Visits */}
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
-                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#22c55e]">
+              <div className="rounded border border-line bg-surface-2 p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-success-ink">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5" /> Ground Visits (
                     {visits.length})
@@ -597,30 +601,30 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 </div>
                 {visits.length > 0 ? (
                   visits.map((v) => (
-                    <div key={v.id} className="text-xs text-[#e5e7eb]">
-                      <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
+                    <div key={v.id} className="text-xs text-fg">
+                      <span className="font-mono-tech text-[10px] text-fg-muted">
                         {v.visit_date}:
                       </span>{" "}
                       {v.location_name} ({v.contact_name})
                     </div>
                   ))
                 ) : (
-                  <div className="text-xs text-[#545454]">
+                  <div className="text-xs text-fg-subtle">
                     No visits scheduled yet.
                   </div>
                 )}
               </div>
 
               {/* Evidence & Episodes */}
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-3 space-y-2">
-                <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#e5e7eb]">
+              <div className="rounded border border-line bg-surface-2 p-3 space-y-2">
+                <div className="flex items-center justify-between font-mono-tech text-[11px] text-fg">
                   <span className="flex items-center gap-1.5">
-                    <Clapperboard className="h-3.5 w-3.5 text-[#ff8800]" />{" "}
+                    <Clapperboard className="h-3.5 w-3.5 text-accent-ink" />{" "}
                     Episodes ({episodes.length}) &amp; Vault ({evidence.length})
                   </span>
                   <Link
                     href="/pipeline"
-                    className="text-[#ff8800] hover:underline"
+                    className="text-accent-ink hover:underline"
                   >
                     Pipeline →
                   </Link>
@@ -628,8 +632,8 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 {episodes.length > 0 || evidence.length > 0 ? (
                   <div className="space-y-1">
                     {episodes.map((ep) => (
-                      <div key={ep.id} className="text-xs text-[#e5e7eb]">
-                        <span className="font-mono-tech text-[10px] text-[#ff8800]">
+                      <div key={ep.id} className="text-xs text-fg">
+                        <span className="font-mono-tech text-[10px] text-accent-ink">
                           [{ep.stage}]
                         </span>{" "}
                         {ep.title}
@@ -638,7 +642,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     {evidence.map((ev) => (
                       <div
                         key={ev.id}
-                        className="text-xs text-[#9ca3af] flex items-center gap-1"
+                        className="text-xs text-fg-muted flex items-center gap-1"
                       >
                         <Archive className="h-3 w-3 shrink-0" />
                         <span className="truncate">{ev.title}</span>
@@ -646,7 +650,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-xs text-[#545454]">
+                  <div className="text-xs text-fg-subtle">
                     No episodes or evidence items linked yet.
                   </div>
                 )}
@@ -656,10 +660,10 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
         </section>
 
         {/* Neighboring / Peer Seats */}
-        <section className="rounded-md border border-[#242424] bg-[#111111] p-5 space-y-4">
+        <section className="card p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-fg-muted mb-2">
                 Other Seats in {c.primary_district} District (
                 {sameDistrictSeats.length})
               </div>
@@ -669,9 +673,9 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     <Link
                       key={s.no}
                       href={`/constituencies/${s.no}`}
-                      className="rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                      className="rounded border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg hover:border-accent hover:text-fg transition-colors"
                     >
-                      <span className="font-mono-tech text-[#ff8800] mr-1">
+                      <span className="font-mono-tech text-accent-ink mr-1">
                         #{s.no}
                       </span>
                       {s.name}
@@ -684,7 +688,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                     </Link>
                   ))
                 ) : (
-                  <span className="text-xs text-[#6b7280]">
+                  <span className="text-xs text-fg-muted">
                     Only constituency in {c.primary_district}.
                   </span>
                 )}
@@ -692,7 +696,7 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
             </div>
 
             <div>
-              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] mb-2">
+              <div className="font-mono-tech text-[10px] uppercase tracking-wider text-fg-muted mb-2">
                 Peer Seats in {c.lok_sabha_name} Lok Sabha (
                 {sameLokSabhaSeats.length})
               </div>
@@ -701,9 +705,9 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                   <Link
                     key={s.no}
                     href={`/constituencies/${s.no}`}
-                    className="rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1 text-xs text-[#d1d5db] hover:border-[#ff8800] hover:text-white transition-colors"
+                    className="rounded border border-line bg-surface-2 px-2.5 py-1 text-xs text-fg hover:border-accent hover:text-fg transition-colors"
                   >
-                    <span className="font-mono-tech text-[#ff8800] mr-1">
+                    <span className="font-mono-tech text-accent-ink mr-1">
                       #{s.no}
                     </span>
                     {s.name}
@@ -720,6 +724,5 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
           </div>
         </section>
       </div>
-    </AppShell>
   );
 }

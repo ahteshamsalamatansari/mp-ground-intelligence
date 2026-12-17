@@ -14,16 +14,21 @@ async function checkPage(path, expectedText) {
 
 async function main() {
   // 1. Page routes
-  await checkPage("/", "230 Vidhan Sabha Research Control");
-  await checkPage("/constituencies", "Constituency Explorer");
+  await checkPage("/", "Overview");
+  await checkPage("/constituencies", "Constituencies");
   await checkPage("/constituencies/1", "Sheopur");
   await checkPage("/constituencies/62", "Raigaon");
   await checkPage("/constituencies/230", "Jawad");
-  await checkPage("/issues", "Issue Tracker");
+  await checkPage("/issues", "Issues Tracker");
   await checkPage("/stories", "Story Finder");
   await checkPage("/evidence", "Evidence Vault");
-  await checkPage("/visits", "Ground Visit Planner");
+  await checkPage("/visits", "Ground Visits");
   await checkPage("/pipeline", "Episode Pipeline");
+  await checkPage("/districts", "Districts");
+  await checkPage("/districts?d=Sheopur", "Sheopur");
+  await checkPage("/reports", "Reports &amp; Analytics");
+  await checkPage("/settings", "Settings");
+  await checkPage("/issues?new=1", "Issues Tracker");
 
   // 2. Health API
   const healthRes = await fetch(`${BASE}/api/health`);

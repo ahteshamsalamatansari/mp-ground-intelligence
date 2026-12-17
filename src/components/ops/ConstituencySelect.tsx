@@ -7,20 +7,12 @@ interface ConstituencySelectProps {
   value: number;
   onChange: (constituencyNo: number) => void;
   className?: string;
+  id?: string;
 }
 
-export function ConstituencySelect({
-  constituencies,
-  value,
-  onChange,
-  className = "",
-}: ConstituencySelectProps) {
+export function ConstituencySelect({ constituencies, value, onChange, className = "", id }: ConstituencySelectProps) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className={`h-9 w-full rounded border border-[#242424] bg-[#0a0a0a] px-2.5 text-xs text-white font-mono-tech focus:outline-none focus:border-[#ff8800] ${className}`}
-    >
+    <select id={id} value={value} onChange={(e) => onChange(Number(e.target.value))} className={`field ${className}`}>
       {constituencies.map((c) => (
         <option key={c.no} value={c.no}>
           #{c.no} {c.name} ({c.primary_district})

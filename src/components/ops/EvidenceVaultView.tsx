@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -7,27 +8,35 @@ import {
   ExternalLink,
   FileText,
   Image as ImageIcon,
+  LayoutGrid,
   Link2,
   Newspaper,
   Pencil,
   Plus,
-  Search,
+  Rows3,
   Trash2,
-  X,
 } from "lucide-react";
 import { ConstituencySelect } from "@/components/ops/ConstituencySelect";
-import { AppShell } from "@/components/shell/AppShell";
+import { useCreateIntent } from "@/components/shell/useCreateIntent";
+import { staggerContainer, staggerItem } from "@/components/ui/MotionPrimitives";
+import {
+  Badge,
+  ConfirmDialog,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  Modal,
+  PageHeader,
+  SearchInput,
+  Segmented,
+  SourceModeBadge,
+} from "@/components/ui/primitives";
 import { useOpsCollection } from "@/lib/hooks/useOpsCollection";
-import type {
-  DashboardSnapshot,
-  EvidenceItem,
-  EvidenceType,
-  GroundIssue,
-  StoryLead,
-} from "@/types/mp-intel";
+import type { DashboardSnapshot, EvidenceItem, EvidenceType, GroundIssue, StoryLead } from "@/types/mp-intel";
 
 interface EvidenceVaultViewProps {
   snapshot: DashboardSnapshot;
+  autoCreate?: boolean;
 }
 
 const EVIDENCE_TYPES: EvidenceType[] = ["News", "Document", "Photo", "Source"];
@@ -39,33 +48,36 @@ const TYPE_ICON: Record<EvidenceType, typeof Newspaper> = {
   Source: Link2,
 };
 
-export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
-  const { items: evidence, busy, error, createItem, updateItem, deleteItem } =
-    useOpsCollection<EvidenceItem>(
-      "evidence",
-      snapshot.evidence,
-      snapshot.sourceMode,
-      snapshot.constituencies
-    );
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
 
-  const { items: issues } = useOpsCollection<GroundIssue>(
-    "issues",
-    snapshot.issues,
+function formatDate(iso: string) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function EvidenceVaultView({ snapshot, autoCreate = false }: EvidenceVaultViewProps) {
+  const { items: evidence, busy, error, createItem, updateItem, deleteItem } = useOpsCollection<EvidenceItem>(
+    "evidence",
+    snapshot.evidence,
     snapshot.sourceMode,
     snapshot.constituencies
   );
-
-  const { items: stories } = useOpsCollection<StoryLead>(
-    "stories",
-    snapshot.stories,
-    snapshot.sourceMode,
-    snapshot.constituencies
-  );
+  const { items: issues } = useOpsCollection<GroundIssue>("issues", snapshot.issues, snapshot.sourceMode, snapshot.constituencies);
+  const { items: stories } = useOpsCollection<StoryLead>("stories", snapshot.stories, snapshot.sourceMode, snapshot.constituencies);
 
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [linkFilter, setLinkFilter] = useState<"ALL" | "issue" | "story" | "none">("ALL");
+  const [view, setView] = useState<"table" | "cards">("table");
+  const [deleteTarget, setDeleteTarget] = useState<EvidenceItem | null>(null);
 
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(autoCreate);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [constituencyNo, setConstituencyNo] = useState<number>(1);
   const [title, setTitle] = useState("");
@@ -75,20 +87,12 @@ export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
   const [issueId, setIssueId] = useState<string>("");
   const [storyId, setStoryId] = useState<string>("");
 
-  const issueById = useMemo(
-    () => new Map(issues.map((i) => [i.id, i])),
-    [issues]
-  );
-  const storyById = useMemo(
-    () => new Map(stories.map((s) => [s.id, s])),
-    [stories]
-  );
+  const issueById = useMemo(() => new Map(issues.map((i) => [i.id, i])), [issues]);
+  const storyById = useMemo(() => new Map(stories.map((s) => [s.id, s])), [stories]);
 
   const typeCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const ev of evidence) {
-      counts[ev.evidence_type] = (counts[ev.evidence_type] || 0) + 1;
-    }
+    for (const ev of evidence) counts[ev.evidence_type] = (counts[ev.evidence_type] || 0) + 1;
     return counts;
   }, [evidence]);
 
@@ -96,6 +100,9 @@ export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
     const q = query.trim().toLowerCase();
     return evidence.filter((ev) => {
       if (typeFilter !== "ALL" && ev.evidence_type !== typeFilter) return false;
+      if (linkFilter === "issue" && !ev.issue_id) return false;
+      if (linkFilter === "story" && !ev.story_id) return false;
+      if (linkFilter === "none" && (ev.issue_id || ev.story_id)) return false;
       if (!q) return true;
       return (
         ev.title.toLowerCase().includes(q) ||
@@ -105,7 +112,17 @@ export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
         String(ev.constituency_no) === q
       );
     });
-  }, [evidence, query, typeFilter]);
+  }, [evidence, query, typeFilter, linkFilter]);
+
+  // Linkable issues/stories for the selected constituency first, then the rest.
+  const sortedIssues = useMemo(
+    () => [...issues].sort((a, b) => Number(b.constituency_no === constituencyNo) - Number(a.constituency_no === constituencyNo)),
+    [issues, constituencyNo]
+  );
+  const sortedStories = useMemo(
+    () => [...stories].sort((a, b) => Number(b.constituency_no === constituencyNo) - Number(a.constituency_no === constituencyNo)),
+    [stories, constituencyNo]
+  );
 
   const openCreate = () => {
     setEditingId(null);
@@ -118,6 +135,7 @@ export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
     setStoryId("");
     setFormOpen(true);
   };
+  useCreateIntent("evidence", openCreate, autoCreate);
 
   const openEdit = (ev: EvidenceItem) => {
     setEditingId(ev.id);
@@ -143,336 +161,280 @@ export function EvidenceVaultView({ snapshot }: EvidenceVaultViewProps) {
       issue_id: issueId || null,
       story_id: storyId || null,
     };
-
-    const ok = editingId
-      ? await updateItem(editingId, payload)
-      : Boolean(await createItem(payload));
+    const ok = editingId ? await updateItem(editingId, payload) : Boolean(await createItem(payload));
     if (ok) setFormOpen(false);
   };
 
-  return (
-    <AppShell
-      sourceMode={snapshot.sourceMode}
-      constituencies={snapshot.constituencies}
-      counts={{
-        constituencies: snapshot.constituencies.length,
-        issues: issues.length,
-        stories: stories.length,
-        visits: snapshot.visits.length,
-        evidence: evidence.length,
-        episodes: snapshot.episodes.length,
-      }}
-    >
-      <div className="max-w-[1440px] mx-auto space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#242424] pb-4">
-          <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#ff8800]">
-              Hour 3 // Verification Archive
-            </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-              Evidence Vault
-            </h1>
-            <p className="text-xs sm:text-sm text-[#8a8a8a] mt-1">
-              Save news articles, RTI/tender PDFs, field photos, and primary
-              sources linked to constituencies, issues, and story leads.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-colors shrink-0"
-          >
-            <Plus className="h-4 w-4" /> Add Evidence Item
-          </button>
-        </div>
+  const confirmDelete = async () => {
+    if (deleteTarget && (await deleteItem(deleteTarget.id))) setDeleteTarget(null);
+  };
 
-        {/* Type Filter Tabs */}
-        <div className="flex flex-wrap gap-2 font-mono-tech text-[11px]">
-          <button
-            type="button"
-            onClick={() => setTypeFilter("ALL")}
-            className={`px-2.5 py-1.5 rounded border ${
-              typeFilter === "ALL"
-                ? "border-[#ff8800] bg-[#ff8800]/15 text-[#ff8800]"
-                : "border-[#242424] bg-[#111111] text-[#9ca3af] hover:text-white"
-            }`}
-          >
-            All ({evidence.length})
-          </button>
-          {EVIDENCE_TYPES.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTypeFilter(typeFilter === t ? "ALL" : t)}
-              className={`px-2.5 py-1.5 rounded border ${
-                typeFilter === t
-                  ? "border-[#ff8800] bg-[#ff8800]/15 text-[#ff8800]"
-                  : "border-[#242424] bg-[#111111] text-[#9ca3af] hover:text-white"
-              }`}
-            >
-              {t} ({typeCounts[t] ?? 0})
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="rounded-md border border-[#242424] bg-[#111111] p-3">
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search evidence title, notes, seat #, or URL..."
-              className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] pl-9 pr-3 text-xs text-white placeholder:text-[#545454] font-mono-tech focus:outline-none focus:border-[#ff8800]"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <div className="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 font-mono-tech text-xs text-[#fca5a5]">
-            {error}
-          </div>
+  const LinkedTo = ({ ev }: { ev: EvidenceItem }) => {
+    const iss = ev.issue_id ? issueById.get(ev.issue_id) : undefined;
+    const sto = ev.story_id ? storyById.get(ev.story_id) : undefined;
+    if (!iss && !sto) return <span className="text-[12px] text-fg-subtle">Not linked</span>;
+    return (
+      <div className="space-y-0.5 text-[12px]">
+        {iss && (
+          <Link href="/issues" className="block truncate text-fg-muted hover:text-fg" title={iss.title}>
+            <span className="font-semibold text-fg-subtle">Issue</span> {iss.title}
+          </Link>
         )}
-
-        {/* Vault Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-          {filtered.map((ev) => {
-            const Icon = TYPE_ICON[ev.evidence_type] || Archive;
-            const linkedIssue = ev.issue_id ? issueById.get(ev.issue_id) : null;
-            const linkedStory = ev.story_id ? storyById.get(ev.story_id) : null;
-
-            return (
-              <div
-                key={ev.id}
-                className="rounded-md border border-[#242424] bg-[#111111] p-4 flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono-tech text-[10px]">
-                      <Link
-                        href={`/constituencies/${ev.constituency_no}`}
-                        className="px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] hover:underline"
-                      >
-                        #{ev.constituency_no} {ev.constituency_name}
-                      </Link>
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#242424] bg-[#0a0a0a] text-[#d1d5db]">
-                        <Icon className="h-3 w-3 text-[#ff8800]" />
-                        {ev.evidence_type}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(ev)}
-                        className="p-1.5 rounded border border-[#242424] text-[#9ca3af] hover:text-white hover:border-[#ff8800]"
-                        aria-label="Edit evidence"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteItem(ev.id)}
-                        className="p-1.5 rounded border border-[#242424] text-[#9ca3af] hover:text-[#ef4444] hover:border-[#ef4444]"
-                        aria-label="Delete evidence"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <h3 className="font-display text-sm font-bold text-white">
-                    {ev.title}
-                  </h3>
-                  {ev.notes && (
-                    <p className="text-xs text-[#9ca3af] leading-relaxed">
-                      {ev.notes}
-                    </p>
-                  )}
-
-                  {(linkedIssue || linkedStory) && (
-                    <div className="space-y-1 pt-1 font-mono-tech text-[10px]">
-                      {linkedIssue && (
-                        <div className="rounded border border-[#242424] bg-[#0a0a0a] px-2 py-1 text-[#eab308] truncate">
-                          Issue: {linkedIssue.title}
-                        </div>
-                      )}
-                      {linkedStory && (
-                        <div className="rounded border border-[#242424] bg-[#0a0a0a] px-2 py-1 text-[#38bdf8] truncate">
-                          Story: {linkedStory.title}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="border-t border-[#1e1e1e] pt-2.5 flex items-center justify-between font-mono-tech text-[10px] text-[#6b7280]">
-                  <span>{ev.captured_at.slice(0, 10)}</span>
-                  {ev.source_url ? (
-                    <a
-                      href={ev.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[#ff8800] hover:underline"
-                    >
-                      Open Source <ExternalLink className="h-3 w-3" />
-                    </a>
-                  ) : (
-                    <span>No URL attached</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Create / Edit Modal */}
-        {formOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmit}
-              className="w-full max-w-lg rounded-md border border-[#242424] bg-[#111111] p-5 space-y-3.5"
-            >
-              <div className="flex items-center justify-between border-b border-[#242424] pb-3">
-                <h2 className="font-display text-lg font-bold text-white">
-                  {editingId ? "Edit Evidence Item" : "Add Evidence Item"}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="text-[#8a8a8a] hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Constituency
-                  </label>
-                  <ConstituencySelect
-                    constituencies={snapshot.constituencies}
-                    value={constituencyNo}
-                    onChange={setConstituencyNo}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Evidence Type
-                  </label>
-                  <select
-                    value={evidenceType}
-                    onChange={(e) =>
-                      setEvidenceType(e.target.value as EvidenceType)
-                    }
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 text-xs text-white font-mono-tech"
-                  >
-                    {EVIDENCE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Title
-                </label>
-                <input
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., RTI reply on PHC staffing or Local news clipping"
-                  className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Source URL
-                </label>
-                <input
-                  value={sourceUrl}
-                  onChange={(e) => setSourceUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Link to Issue (Optional)
-                  </label>
-                  <select
-                    value={issueId}
-                    onChange={(e) => setIssueId(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                  >
-                    <option value="">None</option>
-                    {issues.map((iss) => (
-                      <option key={iss.id} value={iss.id}>
-                        #{iss.constituency_no} {iss.title.slice(0, 32)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Link to Story (Optional)
-                  </label>
-                  <select
-                    value={storyId}
-                    onChange={(e) => setStoryId(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                  >
-                    <option value="">None</option>
-                    {stories.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        #{st.constituency_no} {st.title.slice(0, 32)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Verification Notes
-                </label>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Context, date, credibility check..."
-                  className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-2.5 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="px-3 py-1.5 rounded border border-[#242424] text-xs font-mono-tech text-[#9ca3af]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-4 py-1.5 rounded bg-[#ff8800] text-black text-xs font-mono-tech font-semibold hover:bg-[#ff9b26]"
-                >
-                  {editingId ? "Save Changes" : "Save Evidence"}
-                </button>
-              </div>
-            </form>
-          </div>
+        {sto && (
+          <Link href="/stories" className="block truncate text-fg-muted hover:text-fg" title={sto.title}>
+            <span className="font-semibold text-fg-subtle">Story</span> {sto.title}
+          </Link>
         )}
       </div>
-    </AppShell>
+    );
+  };
+
+  const RowActions = ({ ev }: { ev: EvidenceItem }) => (
+    <div className="flex items-center gap-0.5">
+      <button type="button" onClick={() => openEdit(ev)} className="btn btn-ghost btn-icon btn-sm" aria-label={`Edit ${ev.title}`}>
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button type="button" onClick={() => setDeleteTarget(ev)} className="btn btn-ghost btn-danger btn-icon btn-sm" aria-label={`Delete ${ev.title}`}>
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Research"
+        title="Evidence Vault"
+        description="Documents, news reports, photos and sources collected for issues and stories. Items are recorded as collected; a source link is not a verification."
+        meta={<SourceModeBadge mode={snapshot.sourceMode} />}
+        actions={
+          <>
+            <Segmented
+              label="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "table", label: "Table", icon: Rows3 },
+                { value: "cards", label: "Cards", icon: LayoutGrid },
+              ]}
+            />
+            <button type="button" onClick={openCreate} className="btn btn-primary">
+              <Plus className="h-4 w-4" /> Add evidence
+            </button>
+          </>
+        }
+      />
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by type">
+        <button type="button" className="chip" aria-pressed={typeFilter === "ALL"} onClick={() => setTypeFilter("ALL")}>
+          All <span className="chip-count">{evidence.length}</span>
+        </button>
+        {EVIDENCE_TYPES.map((t) => {
+          const Icon = TYPE_ICON[t];
+          return (
+            <button key={t} type="button" className="chip" aria-pressed={typeFilter === t} onClick={() => setTypeFilter(typeFilter === t ? "ALL" : t)}>
+              <Icon className="h-3.5 w-3.5" /> {t} <span className="chip-count">{typeCounts[t] ?? 0}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="card flex flex-wrap items-center gap-2 p-2.5">
+        <SearchInput value={query} onChange={setQuery} placeholder="Search title, notes, seat # or URL…" className="min-w-[220px] flex-1" />
+        <select aria-label="Linked to" value={linkFilter} onChange={(e) => setLinkFilter(e.target.value as typeof linkFilter)} className="field w-auto">
+          <option value="ALL">Any link</option>
+          <option value="issue">Linked to an issue</option>
+          <option value="story">Linked to a story</option>
+          <option value="none">Unlinked</option>
+        </select>
+        <span className="ml-auto px-1 text-[12px] text-fg-muted tabular">
+          {filtered.length} of {evidence.length}
+        </span>
+      </div>
+
+      <ErrorBanner message={error} />
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={Archive}
+          title={evidence.length === 0 ? "The vault is empty" : "No evidence matches these filters"}
+          description="Add documents, news links, photos or sources and link them to the issue or story they support."
+          action={
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Add evidence
+            </button>
+          }
+        />
+      ) : view === "table" ? (
+        <div className="card overflow-x-auto">
+          <table className="data-table min-w-[880px]">
+            <thead>
+              <tr>
+                <th>Evidence</th>
+                <th>Type</th>
+                <th>Constituency</th>
+                <th>Linked to</th>
+                <th>Captured</th>
+                <th>Source</th>
+                <th className="w-20" />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((ev) => {
+                const Icon = TYPE_ICON[ev.evidence_type];
+                return (
+                  <tr key={ev.id}>
+                    <td className="max-w-[320px]">
+                      <div className="flex items-start gap-2.5">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface-2 text-fg-muted">
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-fg">{ev.title}</div>
+                          {ev.notes && <p className="line-clamp-1 text-[12px] text-fg-muted">{ev.notes}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <Badge>{ev.evidence_type}</Badge>
+                    </td>
+                    <td>
+                      <Link href={`/constituencies/${ev.constituency_no}`} className="text-[13px] text-fg hover:text-accent-ink">
+                        <span className="text-fg-subtle tabular">#{ev.constituency_no}</span> {ev.constituency_name}
+                      </Link>
+                    </td>
+                    <td className="max-w-[220px]">
+                      <LinkedTo ev={ev} />
+                    </td>
+                    <td className="whitespace-nowrap text-[12.5px] text-fg-muted tabular">{formatDate(ev.captured_at)}</td>
+                    <td>
+                      {ev.source_url ? (
+                        <a href={ev.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[160px] items-center gap-1 truncate text-[12.5px] text-accent-ink hover:underline">
+                          {hostOf(ev.source_url)} <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-[12px] text-fg-subtle">No URL</span>
+                      )}
+                    </td>
+                    <td>
+                      <RowActions ev={ev} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <motion.div variants={staggerContainer} initial="hidden" animate="show" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((ev) => {
+            const Icon = TYPE_ICON[ev.evidence_type];
+            return (
+              <motion.article key={ev.id} variants={staggerItem} className="card flex flex-col p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-[12px] font-medium text-fg-muted">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-surface-2">
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    {ev.evidence_type} · {formatDate(ev.captured_at)}
+                  </span>
+                  <RowActions ev={ev} />
+                </div>
+                <h3 className="mt-3 text-[14.5px] font-semibold leading-snug text-fg">{ev.title}</h3>
+                {ev.notes && <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-fg-muted">{ev.notes}</p>}
+                <div className="mt-3">
+                  <LinkedTo ev={ev} />
+                </div>
+                <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3" style={{ marginTop: "1rem" }}>
+                  <Link href={`/constituencies/${ev.constituency_no}`} className="text-[12px] text-fg-muted hover:text-fg">
+                    AC {ev.constituency_no} · {ev.constituency_name}
+                  </Link>
+                  {ev.source_url ? (
+                    <a href={ev.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-ink hover:underline">
+                      Open source <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    <span className="text-[12px] text-fg-subtle">No URL attached</span>
+                  )}
+                </div>
+              </motion.article>
+            );
+          })}
+        </motion.div>
+      )}
+
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        onSubmit={handleSubmit}
+        title={editingId ? "Edit evidence" : "Add evidence"}
+        description="Record where this came from and what it supports."
+        footer={
+          <>
+            <button type="button" onClick={() => setFormOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy || !title.trim()} className="btn btn-primary">
+              {editingId ? "Save changes" : "Save to vault"}
+            </button>
+          </>
+        }
+      >
+        <Field label="Constituency">
+          <ConstituencySelect constituencies={snapshot.constituencies} value={constituencyNo} onChange={setConstituencyNo} />
+        </Field>
+        <Field label="Title">
+          <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. RTI reply on PHC staffing" className="field" />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Type">
+            <select value={evidenceType} onChange={(e) => setEvidenceType(e.target.value as EvidenceType)} className="field">
+              {EVIDENCE_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Source URL" className="sm:col-span-2">
+            <input type="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://…" className="field" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Link to issue (optional)">
+            <select value={issueId} onChange={(e) => setIssueId(e.target.value)} className="field">
+              <option value="">None</option>
+              {sortedIssues.map((i) => (
+                <option key={i.id} value={i.id}>
+                  #{i.constituency_no} · {i.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Link to story (optional)">
+            <select value={storyId} onChange={(e) => setStoryId(e.target.value)} className="field">
+              <option value="">None</option>
+              {sortedStories.map((s) => (
+                <option key={s.id} value={s.id}>
+                  #{s.constituency_no} · {s.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <Field label="Notes" hint="Note how it was checked and what still needs confirming.">
+          <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context, date, credibility check…" className="field" />
+        </Field>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Remove this evidence?"
+        description={deleteTarget ? `“${deleteTarget.title}” will be deleted from the vault.` : ""}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        busy={busy}
+      />
+    </div>
   );
 }

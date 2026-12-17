@@ -4,81 +4,87 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import {
-  Calendar,
-  Layers,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks,
+  Map as MapIcon,
   MapPin,
   Pencil,
   Phone,
   Plus,
-  Search,
+  Target,
   Trash2,
-  UserCheck,
-  X,
+  UserRound,
 } from "lucide-react";
 import { ConstituencySelect } from "@/components/ops/ConstituencySelect";
-import { AppShell } from "@/components/shell/AppShell";
+import { useCreateIntent } from "@/components/shell/useCreateIntent";
+import {
+  Badge,
+  ConfirmDialog,
+  EmptyState,
+  ErrorBanner,
+  Field,
+  Modal,
+  PageHeader,
+  SearchInput,
+  Segmented,
+  SourceModeBadge,
+  VISIT_STATUS_TONE,
+} from "@/components/ui/primitives";
 import { useOpsCollection } from "@/lib/hooks/useOpsCollection";
-import type {
-  DashboardSnapshot,
-  GroundVisit,
-  VisitStatus,
-} from "@/types/mp-intel";
+import type { DashboardSnapshot, GroundVisit, VisitStatus } from "@/types/mp-intel";
 
-const MPFieldMap = dynamic(
-  () => import("@/components/visits/MPFieldMap").then((m) => m.MPFieldMap),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-[380px] sm:h-[460px] rounded border border-[#242424] bg-[#0a0a0a] flex items-center justify-center font-mono-tech text-xs text-[#8a8a8a]">
-        LOADING LEAFLET FIELD MAP...
-      </div>
-    ),
-  }
-);
+const MPFieldMap = dynamic(() => import("@/components/visits/MPFieldMap").then((m) => m.MPFieldMap), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[380px] w-full animate-pulse items-center justify-center rounded-lg border border-line bg-surface-2 text-[13px] text-fg-muted sm:h-[480px]">
+      Loading field map…
+    </div>
+  ),
+});
 
 interface GroundVisitPlannerViewProps {
   snapshot: DashboardSnapshot;
+  autoCreate?: boolean;
 }
 
-const VISIT_STATUSES: VisitStatus[] = [
-  "Planned",
-  "In Field",
-  "Completed",
-  "Cancelled",
-];
+const VISIT_STATUSES: VisitStatus[] = ["Planned", "In Field", "Completed", "Cancelled"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const STATUS_STYLE: Record<VisitStatus, string> = {
-  Planned: "bg-[#ff8800]/15 text-[#ff8800]",
-  "In Field": "bg-[#22c55e]/15 text-[#22c55e]",
-  Completed: "bg-[#38bdf8]/15 text-[#38bdf8]",
-  Cancelled: "bg-[#262626] text-[#9ca3af]",
-};
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
-export function GroundVisitPlannerView({
-  snapshot,
-}: GroundVisitPlannerViewProps) {
-  const { items: visits, busy, error, createItem, updateItem, deleteItem } =
-    useOpsCollection<GroundVisit>(
-      "visits",
-      snapshot.visits,
-      snapshot.sourceMode,
-      snapshot.constituencies
-    );
+function formatVisitDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+}
 
-  const seatByNo = useMemo(
-    () => new Map(snapshot.constituencies.map((c) => [c.no, c])),
-    [snapshot.constituencies]
+export function GroundVisitPlannerView({ snapshot, autoCreate = false }: GroundVisitPlannerViewProps) {
+  const { items: visits, busy, error, createItem, updateItem, deleteItem } = useOpsCollection<GroundVisit>(
+    "visits",
+    snapshot.visits,
+    snapshot.sourceMode,
+    snapshot.constituencies
   );
 
+  const seatByNo = useMemo(() => new Map(snapshot.constituencies.map((c) => [c.no, c])), [snapshot.constituencies]);
+
+  const [view, setView] = useState<"map" | "calendar" | "list">("map");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [showAllSeats, setShowAllSeats] = useState(true);
-  const [focusedVisitId, setFocusedVisitId] = useState<string | null>(
-    snapshot.visits[0]?.id ?? null
-  );
+  const [focusedVisitId, setFocusedVisitId] = useState<string | null>(snapshot.visits[0]?.id ?? null);
+  const [deleteTarget, setDeleteTarget] = useState<GroundVisit | null>(null);
+  const [month, setMonth] = useState(() => {
+    const first = [...snapshot.visits].sort((a, b) => a.visit_date.localeCompare(b.visit_date))[0]?.visit_date ?? todayIso();
+    return first.slice(0, 7);
+  });
 
-  // Modal Form state
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(autoCreate);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [constituencyNo, setConstituencyNo] = useState<number>(1);
   const [visitDate, setVisitDate] = useState("2026-12-20");
@@ -94,9 +100,7 @@ export function GroundVisitPlannerView({
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const v of visits) {
-      counts[v.status] = (counts[v.status] || 0) + 1;
-    }
+    for (const v of visits) counts[v.status] = (counts[v.status] || 0) + 1;
     return counts;
   }, [visits]);
 
@@ -128,12 +132,12 @@ export function GroundVisitPlannerView({
   };
 
   const openCreateAtSeat = useCallback(
-    (no = 1) => {
+    (no = 1, date?: string) => {
       const seat = seatByNo.get(no);
       setEditingId(null);
       setConstituencyNo(no);
-      setVisitDate(new Date().toISOString().slice(0, 10));
-      setLocationName(seat ? `${seat.name} Field Base` : "");
+      setVisitDate(date ?? todayIso());
+      setLocationName(seat ? `${seat.name} field base` : "");
       setLat(seat ? String(seat.lat) : "23.25");
       setLng(seat ? String(seat.lng) : "77.41");
       setContactName("");
@@ -146,6 +150,7 @@ export function GroundVisitPlannerView({
     },
     [seatByNo]
   );
+  useCreateIntent("visits", () => openCreateAtSeat(1), autoCreate);
 
   const openEdit = (v: GroundVisit) => {
     setEditingId(v.id);
@@ -166,11 +171,9 @@ export function GroundVisitPlannerView({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!locationName.trim() || !visitDate) return;
-
     const parsedLat = Number.parseFloat(lat);
     const parsedLng = Number.parseFloat(lng);
     const seat = seatByNo.get(constituencyNo);
-
     const payload = {
       constituency_no: constituencyNo,
       visit_date: visitDate,
@@ -184,10 +187,8 @@ export function GroundVisitPlannerView({
       notes: notes.trim(),
       status,
     };
-
     if (editingId) {
-      const ok = await updateItem(editingId, payload);
-      if (ok) {
+      if (await updateItem(editingId, payload)) {
         setFocusedVisitId(editingId);
         setFormOpen(false);
       }
@@ -200,87 +201,179 @@ export function GroundVisitPlannerView({
     }
   };
 
-  return (
-    <AppShell
-      sourceMode={snapshot.sourceMode}
-      constituencies={snapshot.constituencies}
-      counts={{
-        constituencies: snapshot.constituencies.length,
-        issues: snapshot.issues.length,
-        stories: snapshot.stories.length,
-        visits: visits.length,
-        evidence: snapshot.evidence.length,
-        episodes: snapshot.episodes.length,
-      }}
-    >
-      <div className="max-w-[1440px] mx-auto space-y-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#242424] pb-4">
-          <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#ff8800]">
-              Hour 4 // Field Logistics &amp; Leaflet Map
+  const confirmDelete = async () => {
+    if (deleteTarget && (await deleteItem(deleteTarget.id))) setDeleteTarget(null);
+  };
+
+  /* ---------- calendar ---------- */
+  const calendar = useMemo(() => {
+    const [y, m] = month.split("-").map(Number);
+    const first = new Date(y, m - 1, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const offset = (first.getDay() + 6) % 7; // Monday first
+    const cells: Array<{ iso: string; day: number } | null> = [];
+    for (let i = 0; i < offset; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      cells.push({ iso: `${month}-${String(d).padStart(2, "0")}`, day: d });
+    }
+    while (cells.length % 7 !== 0) cells.push(null);
+    const label = first.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    return { cells, label };
+  }, [month]);
+
+  const visitsByDate = useMemo(() => {
+    const map = new Map<string, GroundVisit[]>();
+    for (const v of filtered) {
+      const arr = map.get(v.visit_date) ?? [];
+      arr.push(v);
+      map.set(v.visit_date, arr);
+    }
+    return map;
+  }, [filtered]);
+
+  const shiftMonth = (delta: number) => {
+    const [y, m] = month.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
+
+  const today = todayIso();
+
+  const VisitRow = ({ v }: { v: GroundVisit }) => {
+    const focused = v.id === focusedVisitId;
+    return (
+      <div
+        className={`rounded-lg border p-3 transition-colors ${
+          focused ? "border-accent/70 bg-accent/6" : "border-line bg-surface hover:border-line-strong"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <button type="button" onClick={() => setFocusedVisitId(v.id)} className="min-w-0 text-left">
+            <div className="flex items-center gap-2 text-[12px] text-fg-muted">
+              <span className="font-semibold text-fg tabular">{formatVisitDate(v.visit_date)}</span>
+              <Badge tone={VISIT_STATUS_TONE[v.status]} dot>
+                {v.status}
+              </Badge>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
-              Ground Visit Planner
-            </h1>
-            <p className="text-xs sm:text-sm text-[#8a8a8a] mt-1">
-              Coordinate field shoots, local fixer contacts, visit notes, and
-              geo-pinned itineraries across all 230 MP constituencies.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAllSeats((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border font-mono-tech text-xs transition-colors ${
-                showAllSeats
-                  ? "border-[#ff8800]/50 bg-[#ff8800]/10 text-[#ff8800]"
-                  : "border-[#242424] bg-[#111111] text-[#9ca3af]"
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              230 Seat Pins: {showAllSeats ? "ON" : "OFF"}
+            <div className="mt-1 text-[13.5px] font-semibold text-fg">{v.location_name}</div>
+            <div className="text-[12px] text-fg-muted">
+              AC {v.constituency_no} · {v.constituency_name}
+              {v.district ? ` · ${v.district}` : ""}
+            </div>
+          </button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button type="button" onClick={() => openEdit(v)} className="btn btn-ghost btn-icon btn-sm" aria-label={`Edit visit to ${v.location_name}`}>
+              <Pencil className="h-3.5 w-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={() => openCreateAtSeat(1)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-colors shrink-0"
-            >
-              <Plus className="h-4 w-4" /> Plan Visit
+            <button type="button" onClick={() => setDeleteTarget(v)} className="btn btn-ghost btn-danger btn-icon btn-sm" aria-label={`Delete visit to ${v.location_name}`}>
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
+        {v.objective && (
+          <p className="mt-2 flex gap-1.5 text-[12.5px] leading-relaxed text-fg-muted">
+            <Target className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {v.objective}
+          </p>
+        )}
+        {focused && v.notes && (
+          <p className="mt-2 rounded-md bg-surface-2 p-2 text-[12.5px] leading-relaxed text-fg">
+            <span className="font-semibold">Field notes: </span>
+            {v.notes}
+          </p>
+        )}
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[12px]">
+          <span className="inline-flex items-center gap-1.5 text-fg-muted">
+            <UserRound className="h-3.5 w-3.5" />
+            {v.contact_name || "No contact"}
+            {v.contact_role ? ` · ${v.contact_role}` : ""}
+          </span>
+          <div className="flex items-center gap-2">
+            {v.contact_phone && (
+              <a href={`tel:${v.contact_phone}`} className="inline-flex items-center gap-1 font-medium text-accent-ink hover:underline">
+                <Phone className="h-3 w-3" /> Call
+              </a>
+            )}
+            <select
+              aria-label={`Status for visit to ${v.location_name}`}
+              value={v.status}
+              onChange={(e) => updateItem(v.id, { status: e.target.value })}
+              className="field h-7 w-auto pr-7 text-[12px]"
+            >
+              {VISIT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
-        {/* Map + Itinerary Split */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          {/* Interactive Leaflet Map */}
-          <div className="xl:col-span-7 rounded-md border border-[#242424] bg-[#111111] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-sm font-bold text-white">
-                  Madhya Pradesh Field Operations Map
-                </h2>
-                <p className="font-mono-tech text-[11px] text-[#8a8a8a]">
-                  Click any constituency dot to schedule a visit, or click a
-                  visit pin to inspect.
-                </p>
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Production"
+        title="Ground Visits"
+        description="Plan field trips, keep local contacts and interview notes together, and track each visit from planned to completed."
+        meta={<SourceModeBadge mode={snapshot.sourceMode} />}
+        actions={
+          <>
+            <Segmented
+              label="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "map", label: "Map", icon: MapIcon },
+                { value: "calendar", label: "Calendar", icon: CalendarDays },
+                { value: "list", label: "List", icon: ListChecks },
+              ]}
+            />
+            <button type="button" onClick={() => openCreateAtSeat(1)} className="btn btn-primary">
+              <Plus className="h-4 w-4" /> Schedule visit
+            </button>
+          </>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          <button type="button" className="chip" aria-pressed={statusFilter === "ALL"} onClick={() => setStatusFilter("ALL")}>
+            All <span className="chip-count">{visits.length}</span>
+          </button>
+          {VISIT_STATUSES.map((s) => (
+            <button key={s} type="button" className="chip" aria-pressed={statusFilter === s} onClick={() => setStatusFilter(statusFilter === s ? "ALL" : s)}>
+              {s} <span className="chip-count">{statusCounts[s] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+        <SearchInput value={query} onChange={setQuery} placeholder="Search place, seat, contact or objective…" className="ml-auto w-full sm:w-72" />
+      </div>
+
+      <ErrorBanner message={error} />
+
+      {view === "map" && (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="card space-y-3 p-3 xl:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex flex-wrap items-center gap-3 text-[12px] text-fg-muted">
+                {VISIT_STATUSES.map((s) => (
+                  <span key={s} className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full ${
+                        s === "Planned" ? "bg-accent" : s === "In Field" ? "bg-info" : s === "Completed" ? "bg-success" : "bg-fg-subtle"
+                      }`}
+                    />
+                    {s}
+                  </span>
+                ))}
               </div>
-              <div className="flex items-center gap-3 font-mono-tech text-[10px]">
-                <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff8800]" />
-                  Planned
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />
-                  In Field
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#38bdf8]" />
-                  Completed
-                </span>
-              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-fg-muted">
+                <input type="checkbox" checked={showAllSeats} onChange={(e) => setShowAllSeats(e.target.checked)} className="accent-[var(--accent)]" />
+                Show all 230 seats
+              </label>
             </div>
-
             <MPFieldMap
               constituencies={snapshot.constituencies}
               visits={filtered}
@@ -289,346 +382,234 @@ export function GroundVisitPlannerView({
               onSelectVisit={(v) => setFocusedVisitId(v.id)}
               onScheduleAtSeat={(no) => openCreateAtSeat(no)}
             />
+            <p className="px-1 text-[11.5px] text-fg-subtle">
+              Click any constituency boundary or seat marker to plan a visit there. Boundaries: 226 assembly polygons (Indore-2 to Indore-5 shown as markers).
+            </p>
           </div>
-
-          {/* Right Panel: Filters + Visit Records */}
-          <div className="xl:col-span-5 space-y-3">
-            {/* Status Filter Chips */}
-            <div className="flex flex-wrap gap-1.5 font-mono-tech text-[11px]">
-              <button
-                type="button"
-                onClick={() => setStatusFilter("ALL")}
-                className={`px-2.5 py-1 rounded border ${
-                  statusFilter === "ALL"
-                    ? "border-[#ff8800] bg-[#ff8800]/15 text-[#ff8800]"
-                    : "border-[#242424] bg-[#111111] text-[#9ca3af]"
-                }`}
-              >
-                All ({visits.length})
-              </button>
-              {VISIT_STATUSES.map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() =>
-                    setStatusFilter(statusFilter === st ? "ALL" : st)
-                  }
-                  className={`px-2.5 py-1 rounded border ${
-                    statusFilter === st
-                      ? "border-[#ff8800] bg-[#ff8800]/15 text-[#ff8800]"
-                      : "border-[#242424] bg-[#111111] text-[#9ca3af]"
-                  }`}
-                >
-                  {st} ({statusCounts[st] ?? 0})
-                </button>
-              ))}
-            </div>
-
-            {/* Search */}
-            <div className="relative">
-              <Search className="h-3.5 w-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter by location, seat, contact, or objective..."
-                className="w-full h-9 rounded border border-[#242424] bg-[#111111] pl-9 pr-3 text-xs text-white placeholder:text-[#545454] font-mono-tech focus:outline-none focus:border-[#ff8800]"
-              />
-            </div>
-
-            {error && (
-              <div className="rounded border border-[#ef4444]/40 bg-[#ef4444]/10 px-3 py-2 font-mono-tech text-xs text-[#fca5a5]">
-                {error}
-              </div>
+          <div className="space-y-2 xl:col-span-5 xl:max-h-[620px] xl:overflow-y-auto xl:pr-1">
+            {filtered.length === 0 ? (
+              <EmptyState icon={MapPin} title="No visits match" description="Schedule a visit or adjust the filters." />
+            ) : (
+              filtered.map((v) => <VisitRow key={v.id} v={v} />)
             )}
+          </div>
+        </div>
+      )}
 
-            {/* Visit Cards List */}
-            <div className="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
-              {filtered.map((v) => {
-                const isFocused = focusedVisitId === v.id;
+      {view === "calendar" && (
+        <div className="card overflow-hidden">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="text-[15px] font-semibold text-fg">{calendar.label}</h2>
+            <div className="flex items-center gap-1">
+              <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => shiftMonth(-1)} aria-label="Previous month">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMonth(today.slice(0, 7))}>
+                Today
+              </button>
+              <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => shiftMonth(1)} aria-label="Next month">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <div className="grid min-w-[720px] grid-cols-7">
+              {WEEKDAYS.map((d) => (
+                <div key={d} className="border-b border-line bg-surface-2 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">
+                  {d}
+                </div>
+              ))}
+              {calendar.cells.map((cell, i) => {
+                const dayVisits = cell ? visitsByDate.get(cell.iso) ?? [] : [];
+                const isToday = cell?.iso === today;
                 return (
                   <div
-                    key={v.id}
-                    onClick={() => setFocusedVisitId(v.id)}
-                    className={`cursor-pointer rounded-md border p-3.5 transition-colors space-y-2.5 ${
-                      isFocused
-                        ? "border-[#ff8800] bg-[#161616]"
-                        : "border-[#242424] bg-[#111111] hover:border-[#3a3a3a]"
-                    }`}
+                    key={i}
+                    className={`group min-h-[104px] border-b border-r border-line p-1.5 ${cell ? "" : "bg-surface-2/40"} ${i % 7 === 6 ? "border-r-0" : ""}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 font-mono-tech text-[10px]">
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0a0a0a] border border-[#242424] text-white">
-                          <Calendar className="h-3 w-3 text-[#ff8800]" />
-                          {v.visit_date}
-                        </span>
-                        <Link
-                          href={`/constituencies/${v.constituency_no}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] hover:underline"
-                        >
-                          #{v.constituency_no} {v.constituency_name}
-                        </Link>
-                        <span
-                          className={`px-1.5 py-0.5 rounded ${STATUS_STYLE[v.status]}`}
-                        >
-                          {v.status}
-                        </span>
-                      </div>
-
-                      <div
-                        className="flex items-center gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => openEdit(v)}
-                          className="p-1 rounded border border-[#242424] text-[#9ca3af] hover:text-white hover:border-[#ff8800]"
-                          aria-label="Edit visit"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteItem(v.id)}
-                          className="p-1 rounded border border-[#242424] text-[#9ca3af] hover:text-[#ef4444] hover:border-[#ef4444]"
-                          aria-label="Delete visit"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="font-display text-sm font-bold text-white flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-[#ff8800] shrink-0" />
-                        <span>{v.location_name}</span>
-                      </div>
-                      {v.objective && (
-                        <p className="text-xs text-[#9ca3af] mt-1 leading-relaxed">
-                          {v.objective}
-                        </p>
-                      )}
-                      {v.notes && (
-                        <p className="text-[11px] text-[#d1d5db] mt-1.5 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 py-1.5">
-                          <span className="font-mono-tech text-[#8a8a8a]">
-                            Field Note:{" "}
+                    {cell && (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] tabular ${
+                              isToday ? "bg-accent font-bold text-accent-fg" : "text-fg-muted"
+                            }`}
+                          >
+                            {cell.day}
                           </span>
-                          {v.notes}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="border-t border-[#1e1e1e] pt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <div className="flex items-center gap-2 text-[#d1d5db]">
-                        <UserCheck className="h-3.5 w-3.5 text-[#22c55e]" />
-                        <span>{v.contact_name || "No contact assigned"}</span>
-                        {v.contact_role && (
-                          <span className="text-[#6b7280]">
-                            ({v.contact_role})
-                          </span>
-                        )}
-                      </div>
-                      {v.contact_phone && (
-                        <a
-                          href={`tel:${v.contact_phone}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 font-mono-tech text-[#ff8800] hover:underline"
-                        >
-                          <Phone className="h-3 w-3" />
-                          {v.contact_phone}
-                        </a>
-                      )}
-                    </div>
+                          <button
+                            type="button"
+                            onClick={() => openCreateAtSeat(1, cell.iso)}
+                            className="btn btn-ghost btn-icon btn-sm opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+                            aria-label={`Schedule a visit on ${cell.iso}`}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <div className="mt-1 space-y-1">
+                          {dayVisits.map((v) => (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => openEdit(v)}
+                              className={`block w-full truncate rounded px-1.5 py-1 text-left text-[11.5px] font-medium ${
+                                v.status === "Completed"
+                                  ? "bg-success/12 text-success-ink"
+                                  : v.status === "In Field"
+                                    ? "bg-info/12 text-info-ink"
+                                    : v.status === "Cancelled"
+                                      ? "bg-surface-2 text-fg-subtle line-through"
+                                      : "bg-accent/14 text-accent-ink"
+                              }`}
+                              title={`${v.location_name} · AC ${v.constituency_no} ${v.constituency_name}`}
+                            >
+                              {v.location_name}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}
-
-              {filtered.length === 0 && (
-                <div className="rounded-md border border-[#242424] bg-[#111111] p-6 text-center font-mono-tech text-xs text-[#8a8a8a]">
-                  No visits found. Click any seat pin on the map or &quot;Plan
-                  Visit&quot; to add one.
-                </div>
-              )}
             </div>
           </div>
         </div>
+      )}
 
-        {/* Create / Edit Visit Modal */}
-        {formOpen && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmit}
-              className="w-full max-w-xl rounded-md border border-[#242424] bg-[#111111] p-5 space-y-3 max-h-[90vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between border-b border-[#242424] pb-3">
-                <h2 className="font-display text-lg font-bold text-white">
-                  {editingId ? "Edit Ground Visit" : "Schedule Ground Visit"}
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="text-[#8a8a8a] hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Constituency
-                  </label>
-                  <ConstituencySelect
-                    constituencies={snapshot.constituencies}
-                    value={constituencyNo}
-                    onChange={handleSeatChange}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Visit Date &amp; Status
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="date"
-                      required
-                      value={visitDate}
-                      onChange={(e) => setVisitDate(e.target.value)}
-                      className="h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                    />
-                    <select
-                      value={status}
-                      onChange={(e) => setStatus(e.target.value as VisitStatus)}
-                      className="h-9 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white font-mono-tech"
-                    >
-                      {VISIT_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="sm:col-span-1 space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Location Name
-                  </label>
-                  <input
-                    required
-                    value={locationName}
-                    onChange={(e) => setLocationName(e.target.value)}
-                    placeholder="Town, block, or spot"
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Latitude
-                  </label>
-                  <input
-                    value={lat}
-                    onChange={(e) => setLat(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white font-mono-tech"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Longitude
-                  </label>
-                  <input
-                    value={lng}
-                    onChange={(e) => setLng(e.target.value)}
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white font-mono-tech"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Local Contact Name
-                  </label>
-                  <input
-                    value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    placeholder="Fixer / Sarpanch / Stringer"
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Role
-                  </label>
-                  <input
-                    value={contactRole}
-                    onChange={(e) => setContactRole(e.target.value)}
-                    placeholder="e.g., Block Reporter"
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                    Phone
-                  </label>
-                  <input
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="+91 ..."
-                    className="w-full h-9 rounded border border-[#242424] bg-[#0a0a0a] px-3 text-xs text-white font-mono-tech"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Visit Objective
-                </label>
-                <textarea
-                  rows={2}
-                  value={objective}
-                  onChange={(e) => setObjective(e.target.value)}
-                  placeholder="Interviews, site footage, document verification..."
-                  className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-2.5 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-mono-tech text-[10px] uppercase text-[#8a8a8a]">
-                  Ground Field Notes
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Observations logged during or after the visit..."
-                  className="w-full rounded border border-[#242424] bg-[#0a0a0a] p-2.5 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setFormOpen(false)}
-                  className="px-3 py-1.5 rounded border border-[#242424] text-xs font-mono-tech text-[#9ca3af]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-4 py-1.5 rounded bg-[#ff8800] text-black text-xs font-mono-tech font-semibold hover:bg-[#ff9b26]"
-                >
-                  {editingId ? "Save Changes" : "Schedule Visit"}
-                </button>
-              </div>
-            </form>
+      {view === "list" &&
+        (filtered.length === 0 ? (
+          <EmptyState icon={MapPin} title="No visits match" description="Schedule a visit or adjust the filters." />
+        ) : (
+          <div className="card overflow-x-auto">
+            <table className="data-table min-w-[860px]">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Location</th>
+                  <th>Constituency</th>
+                  <th>Contact</th>
+                  <th>Objective</th>
+                  <th>Status</th>
+                  <th className="w-20" />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((v) => (
+                  <tr key={v.id}>
+                    <td className="whitespace-nowrap font-semibold text-fg tabular">{formatVisitDate(v.visit_date)}</td>
+                    <td className="font-medium text-fg">{v.location_name}</td>
+                    <td>
+                      <Link href={`/constituencies/${v.constituency_no}`} className="text-fg hover:text-accent-ink">
+                        <span className="text-fg-subtle tabular">#{v.constituency_no}</span> {v.constituency_name}
+                      </Link>
+                    </td>
+                    <td className="text-[12.5px] text-fg-muted">
+                      {v.contact_name || "—"}
+                      {v.contact_phone && (
+                        <a href={`tel:${v.contact_phone}`} className="ml-1.5 text-accent-ink hover:underline">
+                          {v.contact_phone}
+                        </a>
+                      )}
+                    </td>
+                    <td className="max-w-[280px] text-[12.5px] text-fg-muted">
+                      <span className="line-clamp-2">{v.objective || "—"}</span>
+                    </td>
+                    <td>
+                      <Badge tone={VISIT_STATUS_TONE[v.status]} dot>
+                        {v.status}
+                      </Badge>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-0.5">
+                        <button type="button" onClick={() => openEdit(v)} className="btn btn-ghost btn-icon btn-sm" aria-label={`Edit visit to ${v.location_name}`}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button type="button" onClick={() => setDeleteTarget(v)} className="btn btn-ghost btn-danger btn-icon btn-sm" aria-label={`Delete visit to ${v.location_name}`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
-    </AppShell>
+        ))}
+
+      <Modal
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        onSubmit={handleSubmit}
+        size="lg"
+        title={editingId ? "Edit ground visit" : "Schedule a ground visit"}
+        description="Where you are going, who you will meet, and what you need to come back with."
+        footer={
+          <>
+            <button type="button" onClick={() => setFormOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={busy || !locationName.trim()} className="btn btn-primary">
+              {editingId ? "Save changes" : "Schedule visit"}
+            </button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Constituency" className="sm:col-span-2">
+            <ConstituencySelect constituencies={snapshot.constituencies} value={constituencyNo} onChange={handleSeatChange} />
+          </Field>
+          <Field label="Visit date">
+            <input type="date" required value={visitDate} onChange={(e) => setVisitDate(e.target.value)} className="field" />
+          </Field>
+        </div>
+        <Field label="Location / village / landmark">
+          <input required value={locationName} onChange={(e) => setLocationName(e.target.value)} placeholder="e.g. Badoda mandi & Kuno bridge" className="field" />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Latitude" hint="Defaults to the seat centroid">
+            <input inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} className="field tabular" />
+          </Field>
+          <Field label="Longitude">
+            <input inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} className="field tabular" />
+          </Field>
+          <Field label="Status">
+            <select value={status} onChange={(e) => setStatus(e.target.value as VisitStatus)} className="field">
+              {VISIT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Field label="Contact name">
+            <input value={contactName} onChange={(e) => setContactName(e.target.value)} className="field" />
+          </Field>
+          <Field label="Role">
+            <input value={contactRole} onChange={(e) => setContactRole(e.target.value)} placeholder="e.g. Sarpanch" className="field" />
+          </Field>
+          <Field label="Phone">
+            <input type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className="field" />
+          </Field>
+        </div>
+        <Field label="Objective & follow-up tasks">
+          <textarea rows={2} value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Interviews, footage, documents to collect…" className="field" />
+        </Field>
+        <Field label="Field notes & observations">
+          <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Interview notes, observations, what to verify next…" className="field" />
+        </Field>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this visit?"
+        description={deleteTarget ? `The visit to ${deleteTarget.location_name} on ${deleteTarget.visit_date} will be removed.` : ""}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        busy={busy}
+      />
+    </div>
   );
 }

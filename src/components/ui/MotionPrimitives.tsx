@@ -1,7 +1,9 @@
 "use client";
 
-import { motion, useMotionValue, useSpring } from "motion/react";
-import { useEffect, useState } from "react";
+import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface AnimatedCounterProps {
   value: number;
@@ -10,35 +12,41 @@ interface AnimatedCounterProps {
   className?: string;
 }
 
+/**
+ * Renders a number and tweens only when the value genuinely changes after
+ * mount (no count-up from zero on every page load).
+ */
 export function AnimatedCounter({
   value,
   decimals = 0,
   suffix = "",
   className = "",
 }: AnimatedCounterProps) {
-  const motionVal = useMotionValue(0);
-  const springVal = useSpring(motionVal, { stiffness: 75, damping: 18 });
-  const [display, setDisplay] = useState<string>(
-    decimals > 0 ? value.toFixed(decimals) : Math.round(value).toLocaleString("en-IN")
-  );
+  const format = (n: number) =>
+    decimals > 0
+      ? n.toFixed(decimals)
+      : Math.round(n).toLocaleString("en-IN");
+  const mv = useMotionValue(value);
+  const [display, setDisplay] = useState(() => format(value));
+  const reduce = useReducedMotion();
+  const first = useRef(true);
 
   useEffect(() => {
-    motionVal.set(value);
-  }, [motionVal, value]);
-
-  useEffect(() => {
-    const unsub = springVal.on("change", (latest) => {
-      if (decimals > 0) {
-        setDisplay(latest.toFixed(decimals));
-      } else {
-        setDisplay(Math.round(latest).toLocaleString("en-IN"));
-      }
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const controls = animate(mv, value, {
+      duration: reduce ? 0 : 0.45,
+      ease: EASE,
+      onUpdate: (latest) => setDisplay(format(latest)),
     });
-    return () => unsub();
-  }, [springVal, decimals]);
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
 
   return (
-    <span className={className}>
+    <span className={`tabular ${className}`}>
       {display}
       {suffix}
     </span>
@@ -49,54 +57,30 @@ interface MotionCardProps {
   children: React.ReactNode;
   className?: string;
   delay?: number;
+  /** Kept for API compatibility; glow effects were retired in the redesign. */
   glow?: boolean;
 }
 
-export function MotionCard({
-  children,
-  className = "",
-  delay = 0,
-  glow = false,
-}: MotionCardProps) {
+/** Card with a single, subtle entrance (opacity + 8px rise). */
+export function MotionCard({ children, className = "", delay = 0 }: MotionCardProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{
-        duration: 0.38,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      whileHover={{ y: -2, transition: { duration: 0.18 } }}
-      className={`rounded-md intel-card ${glow ? "intel-card-glow" : ""} ${className}`}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, delay: Math.min(delay, 0.3), ease: EASE }}
+      className={`card ${className}`}
     >
       {children}
     </motion.div>
   );
 }
 
-export function TacticalTicker({
-  items,
-}: {
-  items: Array<{ label: string; value: string; accent?: string }>;
-}) {
-  const loop = [...items, ...items];
-  return (
-    <div className="w-full overflow-hidden border-b border-[#242424] bg-[#080808]/95 py-1.5">
-      <div className="flex w-max animate-ticker gap-8 whitespace-nowrap font-mono-tech text-[10px] tracking-wider">
-        {loop.map((item, idx) => (
-          <span key={`${item.label}-${idx}`} className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#ff8800]" />
-            <span className="text-[#6b7280] uppercase">{item.label}</span>
-            <span
-              className="font-semibold"
-              style={{ color: item.accent ?? "#ffffff" }}
-            >
-              {item.value}
-            </span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
+export const staggerContainer = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.045, delayChildren: 0.02 } },
+};
+
+export const staggerItem = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE } },
+};

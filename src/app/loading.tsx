@@ -1,10 +1,18 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#0d0d0d] flex items-center justify-center">
-      <div className="flex items-center gap-3 font-mono-tech text-xs text-[#8a8a8a]">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#ff8800] animate-ping" />
-        LOADING MP GROUND INTELLIGENCE...
+    <div role="status" aria-label="Loading" className="space-y-5">
+      <div className="space-y-2">
+        <div className="h-3 w-28 animate-pulse rounded bg-surface-2" />
+        <div className="h-7 w-72 animate-pulse rounded bg-surface-2" />
+        <div className="h-3 w-96 max-w-full animate-pulse rounded bg-surface-2" />
       </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="card h-24 animate-pulse" />
+        ))}
+      </div>
+      <div className="card h-80 animate-pulse" />
+      <span className="sr-only">Loading MP Ground Intelligence…</span>
     </div>
   );
 }

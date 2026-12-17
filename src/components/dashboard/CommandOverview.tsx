@@ -1,814 +1,680 @@
 "use client";
 
-import { motion, AnimatePresence } from "motion/react";
-import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Archive,
+  ArrowRight,
   ArrowUpRight,
+  CalendarClock,
   Clapperboard,
   Compass,
-  Layers,
+  FileText,
+  Info,
+  Map as MapIcon,
   MapPin,
-  ShieldAlert,
+  Plus,
   Sparkles,
-  Users,
   X,
 } from "lucide-react";
 import { MPGeoMap } from "@/components/map/MPGeoMap";
-import { AppShell } from "@/components/shell/AppShell";
-import { AnimatedCounter, MotionCard } from "@/components/ui/MotionPrimitives";
+import { CREATE_ACTIONS } from "@/components/shell/nav-config";
+import { AnimatedCounter, staggerContainer, staggerItem } from "@/components/ui/MotionPrimitives";
+import {
+  Badge,
+  EmptyState,
+  PRIORITY_TONE,
+  SEVERITY_TONE,
+  STAGE_TONE,
+  SectionCard,
+  SourceModeBadge,
+  StatCard,
+  VISIT_STATUS_TONE,
+} from "@/components/ui/primitives";
 import { getPartyBg, getPartyColor } from "@/lib/constituency-utils";
-import type {
-  Constituency,
-  DashboardSnapshot,
-  EpisodeStage,
-} from "@/types/mp-intel";
+import { useOpsData } from "@/lib/hooks/useOpsData";
+import type { Constituency, DashboardSnapshot, EpisodeStage } from "@/types/mp-intel";
 
 interface CommandOverviewProps {
   snapshot: DashboardSnapshot;
 }
 
-const EPISODE_STAGES: EpisodeStage[] = [
-  "Research",
-  "Script",
-  "Shoot",
-  "Edit",
-  "Published",
-];
+const EPISODE_STAGES: EpisodeStage[] = ["Research", "Script", "Shoot", "Edit", "Published"];
+const SEVERITY_RANK: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+
+function localIsoDate(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function relativeTime(iso: string) {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const diff = Date.now() - t;
+  const day = 86400000;
+  if (diff < 0) {
+    const days = Math.ceil(-diff / day);
+    return days <= 1 ? "tomorrow" : `in ${days} days`;
+  }
+  if (diff < 3600000) return `${Math.max(1, Math.round(diff / 60000))} min ago`;
+  if (diff < day) return `${Math.round(diff / 3600000)} h ago`;
+  const days = Math.round(diff / day);
+  if (days < 30) return `${days} d ago`;
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function shortDate(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+}
 
 export function CommandOverview({ snapshot }: CommandOverviewProps) {
-  const [selectedParty, setSelectedParty] = useState<string>("ALL");
-  const [selectedReservation, setSelectedReservation] = useState<string>("ALL");
-  const [selectedDivision, setSelectedDivision] = useState<string>("ALL");
-  const [tableQuery, setTableQuery] = useState("");
-  const [inspectedSeat, setInspectedSeat] = useState<Constituency | null>(
-    snapshot.constituencies[0] ?? null
-  );
+  const { issues, stories, visits, evidence, episodes } = useOpsData(snapshot);
+
+  const [selectedParty, setSelectedParty] = useState("ALL");
+  const [selectedReservation, setSelectedReservation] = useState("ALL");
+  const [selectedDivision, setSelectedDivision] = useState("ALL");
+  const [seatQuery, setSeatQuery] = useState("");
+  const [inspectedSeat, setInspectedSeat] = useState<Constituency | null>(null);
+
+  const today = localIsoDate();
 
   const activeOpsSeats = useMemo(() => {
     const set = new Set<number>();
-    snapshot.issues.forEach((x) => set.add(x.constituency_no));
-    snapshot.stories.forEach((x) => set.add(x.constituency_no));
-    snapshot.visits.forEach((x) => set.add(x.constituency_no));
-    snapshot.episodes.forEach((x) => set.add(x.constituency_no));
+    for (const list of [issues, stories, visits, episodes, evidence]) list.forEach((x) => set.add(x.constituency_no));
     return set;
-  }, [snapshot]);
+  }, [issues, stories, visits, episodes, evidence]);
 
   const stats = useMemo(() => {
     const cs = snapshot.constituencies;
-    const partyCounts: Record<string, number> = {};
-    const resCounts: Record<string, number> = {};
-    const divMap = new Map<
-      string,
-      { total: number; bjp: number; inc: number; bap: number; villages: number }
-    >();
-
-    let totalElectorate = 0;
-    let totalVillages = 0;
-    let flaggedChecks = 0;
-
+    const res: Record<string, number> = {};
+    const party: Record<string, number> = {};
+    const divisions = new Set<string>();
     for (const c of cs) {
-      partyCounts[c.current_party] = (partyCounts[c.current_party] || 0) + 1;
-      resCounts[c.reserved_for] = (resCounts[c.reserved_for] || 0) + 1;
-      totalElectorate += c.electorate_2023 ?? 0;
-      totalVillages += c.villages_count;
-      if (c.data_check) flaggedChecks += 1;
-
-      const div = c.division || "Unassigned";
-      const cur = divMap.get(div) || {
-        total: 0,
-        bjp: 0,
-        inc: 0,
-        bap: 0,
-        villages: 0,
-      };
-      cur.total += 1;
-      if (c.current_party === "BJP") cur.bjp += 1;
-      else if (c.current_party === "INC") cur.inc += 1;
-      else cur.bap += 1;
-      cur.villages += c.villages_count;
-      divMap.set(div, cur);
+      res[c.reserved_for] = (res[c.reserved_for] ?? 0) + 1;
+      party[c.current_party] = (party[c.current_party] ?? 0) + 1;
+      if (c.division) divisions.add(c.division);
     }
-
-    const divisions = Array.from(divMap.entries())
-      .map(([name, d]) => ({ name, ...d }))
-      .sort((a, b) => b.total - a.total);
-
-    return {
-      partyCounts,
-      resCounts,
-      divisions,
-      totalElectorate,
-      totalVillages,
-      flaggedChecks,
-    };
+    const divisionList = Array.from(divisions).sort();
+    const seatsByDivision = new Map(divisionList.map((d) => [d, cs.filter((c) => c.division === d).length]));
+    const maxDivision = Math.max(1, ...seatsByDivision.values());
+    return { res, party, divisions: divisionList, seatsByDivision, maxDivision };
   }, [snapshot.constituencies]);
 
-  const filteredConstituencies = useMemo(() => {
-    const q = tableQuery.trim().toLowerCase();
-    return snapshot.constituencies.filter((c) => {
-      if (selectedParty !== "ALL" && c.current_party !== selectedParty)
-        return false;
-      if (
-        selectedReservation !== "ALL" &&
-        c.reserved_for !== selectedReservation
-      )
-        return false;
-      if (
-        selectedDivision !== "ALL" &&
-        (c.division || "Unassigned") !== selectedDivision
-      )
-        return false;
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.primary_district.toLowerCase().includes(q) ||
-        c.current_mla.toLowerCase().includes(q) ||
-        c.lok_sabha_name.toLowerCase().includes(q) ||
-        String(c.no) === q
-      );
-    });
-  }, [
-    snapshot.constituencies,
-    selectedParty,
-    selectedReservation,
-    selectedDivision,
-    tableQuery,
-  ]);
+  const ops = useMemo(() => {
+    const openIssues = issues.filter((i) => i.status !== "Resolved");
+    const critical = openIssues.filter((i) => i.severity === "Critical").length;
+    const completedVisits = visits.filter((v) => v.status === "Completed").length;
+    const upcoming = visits
+      .filter((v) => (v.status === "Planned" || v.status === "In Field") && v.visit_date >= today)
+      .sort((a, b) => a.visit_date.localeCompare(b.visit_date));
+    const inProduction = episodes.filter((e) => e.stage !== "Published").length;
+    const published = episodes.length - inProduction;
+    const greenlit = stories.filter((s) => s.status === "Greenlit").length;
+    const stageCounts = EPISODE_STAGES.map((s) => ({ stage: s, n: episodes.filter((e) => e.stage === s).length }));
+    return { openIssues, critical, completedVisits, upcoming, inProduction, published, greenlit, stageCounts };
+  }, [issues, visits, episodes, stories, today]);
 
-  const stageCounts = useMemo(() => {
-    const map: Record<EpisodeStage, number> = {
-      Research: 0,
-      Script: 0,
-      Shoot: 0,
-      Edit: 0,
-      Published: 0,
+  const activity = useMemo(() => {
+    type Ev = { key: string; at: string; icon: typeof AlertTriangle; verb: string; title: string; href: string; seat: string };
+    const evs: Ev[] = [];
+    issues.forEach((i) => i.created_at && evs.push({ key: `i-${i.id}`, at: i.created_at, icon: AlertTriangle, verb: "Issue logged", title: i.title, href: "/issues", seat: i.constituency_name }));
+    stories.forEach((s) => s.created_at && evs.push({ key: `s-${s.id}`, at: s.created_at, icon: Sparkles, verb: "Story lead added", title: s.title, href: "/stories", seat: s.constituency_name }));
+    evidence.forEach((e) => e.captured_at && evs.push({ key: `e-${e.id}`, at: e.captured_at, icon: Archive, verb: "Evidence captured", title: e.title, href: "/evidence", seat: e.constituency_name }));
+    episodes.forEach((e) => e.updated_at && evs.push({ key: `p-${e.id}`, at: e.updated_at, icon: Clapperboard, verb: `Episode updated · ${e.stage}`, title: e.title, href: "/pipeline", seat: e.constituency_name }));
+    return evs
+      .filter((e) => Number.isFinite(new Date(e.at).getTime()))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 8);
+  }, [issues, stories, evidence, episodes]);
+
+  const lastUpdated = activity[0]?.at;
+
+  const seatHits = useMemo(() => {
+    const q = seatQuery.trim().toLowerCase();
+    if (!q) return [];
+    return snapshot.constituencies
+      .filter((c) => String(c.no) === q || c.name.toLowerCase().includes(q) || c.primary_district.toLowerCase().includes(q) || c.current_mla.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [seatQuery, snapshot.constituencies]);
+
+  const seatOps = useMemo(() => {
+    if (!inspectedSeat) return null;
+    const no = inspectedSeat.no;
+    return {
+      issues: issues.filter((i) => i.constituency_no === no).length,
+      stories: stories.filter((s) => s.constituency_no === no).length,
+      visits: visits.filter((v) => v.constituency_no === no).length,
+      episodes: episodes.filter((e) => e.constituency_no === no).length,
     };
-    for (const ep of snapshot.episodes) {
-      map[ep.stage] += 1;
-    }
-    return map;
-  }, [snapshot.episodes]);
+  }, [inspectedSeat, issues, stories, visits, episodes]);
 
-  const counts = {
-    constituencies: snapshot.constituencies.length,
-    issues: snapshot.issues.length,
-    stories: snapshot.stories.length,
-    visits: snapshot.visits.length,
-    evidence: snapshot.evidence.length,
-    episodes: snapshot.episodes.length,
-  };
+  const flaggedChecks = snapshot.constituencies.filter((c) => c.data_check).length;
+  const totalEpisodes = Math.max(1, episodes.length);
 
   return (
-    <AppShell
-      sourceMode={snapshot.sourceMode}
-      constituencies={snapshot.constituencies}
-      counts={counts}
-      onSelectConstituency={(c) => setInspectedSeat(c)}
-    >
-      <div className="max-w-[1440px] mx-auto space-y-5">
-        {/* Header Banner */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#242424] pb-4"
+    <div className="space-y-6">
+      {/* A — Welcome header */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div className="eyebrow mb-1.5" suppressHydrationWarning>
+            {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </div>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-fg">Overview</h1>
+          <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-fg-muted">
+            Ground research across Madhya Pradesh&rsquo;s {snapshot.constituencies.length} assembly constituencies: what is being tracked, verified, visited and produced.
+          </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-fg-muted">
+            <SourceModeBadge mode={snapshot.sourceMode} />
+            {lastUpdated && <span suppressHydrationWarning>Last activity {relativeTime(lastUpdated)}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/constituencies" className="btn btn-secondary">
+            <Compass className="h-4 w-4" /> Explore seats
+          </Link>
+          <Link href="/issues?new=1" className="btn btn-primary">
+            <Plus className="h-4 w-4" /> Log issue
+          </Link>
+        </div>
+      </div>
+
+      {/* B — KPI cards */}
+      <motion.section variants={staggerContainer} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Key figures">
+        {[
+          {
+            label: "Assembly constituencies",
+            value: <AnimatedCounter value={snapshot.constituencies.length} />,
+            context: `GEN ${stats.res.General ?? 0} · SC ${stats.res.SC ?? 0} · ST ${stats.res.ST ?? 0}`,
+            icon: Compass,
+          },
+          {
+            label: "Districts",
+            value: <AnimatedCounter value={snapshot.districts.length} />,
+            context: `${stats.divisions.length} divisions · ${snapshot.lokSabhaSeats.length} Lok Sabha seats`,
+            icon: MapIcon,
+          },
+          {
+            label: "Tracked issues",
+            value: <AnimatedCounter value={issues.length} />,
+            context: `${ops.openIssues.length} unresolved · ${ops.critical} critical`,
+            icon: AlertTriangle,
+            accent: ops.critical > 0,
+          },
+          {
+            label: "Story leads",
+            value: <AnimatedCounter value={stories.length} />,
+            context: `${ops.greenlit} greenlit`,
+            icon: Sparkles,
+          },
+          {
+            label: "Completed visits",
+            value: <AnimatedCounter value={ops.completedVisits} />,
+            context: `${ops.upcoming.length} upcoming of ${visits.length} total`,
+            icon: MapPin,
+          },
+          {
+            label: "Episodes in production",
+            value: <AnimatedCounter value={ops.inProduction} />,
+            context: `${ops.published} published`,
+            icon: Clapperboard,
+          },
+        ].map((k) => (
+          <motion.div key={k.label} variants={staggerItem}>
+            <StatCard label={k.label} value={k.value} context={k.context} icon={k.icon} accent={k.accent} />
+          </motion.div>
+        ))}
+      </motion.section>
+
+      {/* C — Map */}
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <SectionCard
+          className="xl:col-span-8"
+          title="Madhya Pradesh"
+          description="Assembly constituency boundaries. Select a seat to inspect it."
+          icon={MapIcon}
         >
-          <div>
-            <div className="flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#ff8800]">
-              <span className="h-2 w-2 rounded-full bg-[#ff8800] animate-pulse" />
-              MP Ground Intelligence // Command Overview
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <input
+                type="search"
+                value={seatQuery}
+                onChange={(e) => setSeatQuery(e.target.value)}
+                placeholder="Find a seat, district or MLA…"
+                aria-label="Find a constituency on the map"
+                className="field"
+              />
+              <AnimatePresence>
+                {seatHits.length > 0 && (
+                  <motion.ul
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -2 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute left-0 right-0 top-10 z-30 overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-pop"
+                  >
+                    {seatHits.map((c) => (
+                      <li key={c.no}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInspectedSeat(c);
+                            setSeatQuery("");
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-surface-2"
+                        >
+                          <span>
+                            <span className="text-fg-subtle tabular">AC {c.no}</span> <span className="font-medium text-fg">{c.name}</span>
+                          </span>
+                          <span className="text-[12px] text-fg-muted">{c.primary_district}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </motion.ul>
+                )}
+              </AnimatePresence>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1">
-              230 Vidhan Sabha Research Control
-            </h1>
-            <p className="text-xs sm:text-sm text-[#8a8a8a] mt-1">
-              Real Madhya Pradesh GeoJSON boundaries, 2023–26 mandates,
-              district demographics, and live field operations.
-            </p>
+            <select aria-label="Party" value={selectedParty} onChange={(e) => setSelectedParty(e.target.value)} className="field w-auto">
+              <option value="ALL">All parties</option>
+              {Object.keys(stats.party)
+                .sort()
+                .map((p) => (
+                  <option key={p} value={p}>
+                    {p} ({stats.party[p]})
+                  </option>
+                ))}
+            </select>
+            <select aria-label="Reservation" value={selectedReservation} onChange={(e) => setSelectedReservation(e.target.value)} className="field w-auto">
+              <option value="ALL">All categories</option>
+              {(["General", "SC", "ST"] as const).map((r) => (
+                <option key={r} value={r}>
+                  {r} ({stats.res[r] ?? 0})
+                </option>
+              ))}
+            </select>
+            <select aria-label="Division" value={selectedDivision} onChange={(e) => setSelectedDivision(e.target.value)} className="field w-auto">
+              <option value="ALL">All divisions</option>
+              {stats.divisions.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/constituencies"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#ff8800] text-black font-mono-tech text-xs font-semibold hover:bg-[#ff9b26] transition-all hover:shadow-[0_0_20px_rgba(255,136,0,0.35)]"
-            >
-              <Compass className="h-3.5 w-3.5" />
-              230 Seat Explorer
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/visits"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#242424] bg-[#111111] text-white font-mono-tech text-xs hover:border-[#ff8800] transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5 text-[#22c55e]" />
-              Field Map ({counts.visits})
-            </Link>
-            <Link
-              href="/pipeline"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#242424] bg-[#111111] text-white font-mono-tech text-xs hover:border-[#ff8800] transition-colors"
-            >
-              <Clapperboard className="h-3.5 w-3.5 text-[#ff8800]" />
-              Pipeline ({counts.episodes})
-            </Link>
-          </div>
-        </motion.div>
+          <MPGeoMap
+            constituencies={snapshot.constituencies}
+            selectedParty={selectedParty}
+            selectedReservation={selectedReservation}
+            selectedDivision={selectedDivision}
+            inspectedSeat={inspectedSeat}
+            activeOpsSeats={activeOpsSeats}
+            onSelectSeat={setInspectedSeat}
+            heightClass="h-[340px] sm:h-[460px]"
+          />
+          <p className="mt-2 text-[11.5px] text-fg-subtle">
+            Boundaries: 226 assembly polygons and 52 district outlines from public GeoJSON (pre-2023). Indore-2 to Indore-5 are shown as points; Maihar, Mauganj and Pandhurna districts are not yet outlined.
+          </p>
+        </SectionCard>
 
-        {/* GLANCE TIER: 4 Animated KPI Cards */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <MotionCard delay={0.03} glow className="p-4">
-            <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
-              <span>Vidhan Sabha Grid</span>
-              <Layers className="h-4 w-4 text-[#ff8800]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <AnimatedCounter
-                value={snapshot.constituencies.length}
-                className="font-display text-3xl font-bold text-white"
-              />
-              <span className="font-mono-tech text-xs text-[#22c55e]">
-                100% GEOCODED
-              </span>
-            </div>
-            <div className="mt-2 font-mono-tech text-[11px] text-[#8a8a8a] flex gap-3">
-              <span>GEN {stats.resCounts.General ?? 0}</span>
-              <span className="text-[#eab308]">
-                SC {stats.resCounts.SC ?? 0}
-              </span>
-              <span className="text-[#22c55e]">
-                ST {stats.resCounts.ST ?? 0}
-              </span>
-            </div>
-          </MotionCard>
-
-          <MotionCard delay={0.08} className="p-4">
-            <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
-              <span>Sitting Assembly Mandate</span>
-              <Users className="h-4 w-4 text-[#38bdf8]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-3 font-display text-2xl font-bold">
-              <span className="text-[#ff8800]">
-                <AnimatedCounter value={stats.partyCounts.BJP ?? 0} />{" "}
-                <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
-                  BJP
-                </span>
-              </span>
-              <span className="text-[#38bdf8]">
-                <AnimatedCounter value={stats.partyCounts.INC ?? 0} />{" "}
-                <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
-                  INC
-                </span>
-              </span>
-              <span className="text-[#22c55e]">
-                <AnimatedCounter value={stats.partyCounts.BAP ?? 0} />{" "}
-                <span className="text-xs font-mono-tech font-normal text-[#8a8a8a]">
-                  BAP
-                </span>
-              </span>
-            </div>
-            <div className="mt-2.5 h-2 w-full rounded-full bg-[#1a1a1a] overflow-hidden flex">
+        <div className="xl:col-span-4">
+          <AnimatePresence mode="wait" initial={false}>
+            {inspectedSeat ? (
               <motion.div
-                initial={{ width: 0 }}
-                animate={{
-                  width: `${((stats.partyCounts.BJP ?? 0) / 230) * 100}%`,
-                }}
-                transition={{ duration: 0.7, ease: "easeOut" }}
-                className="bg-[#ff8800]"
-              />
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{
-                  width: `${((stats.partyCounts.INC ?? 0) / 230) * 100}%`,
-                }}
-                transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
-                className="bg-[#38bdf8]"
-              />
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{
-                  width: `${((stats.partyCounts.BAP ?? 0) / 230) * 100}%`,
-                }}
-                transition={{ duration: 0.7, delay: 0.2, ease: "easeOut" }}
-                className="bg-[#22c55e]"
-              />
-            </div>
-          </MotionCard>
-
-          <MotionCard delay={0.13} className="p-4">
-            <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
-              <span>State Electorate &amp; LGD</span>
-              <MapPin className="h-4 w-4 text-[#22c55e]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <AnimatedCounter
-                value={stats.totalElectorate / 1_000_000}
-                decimals={2}
-                suffix="M"
-                className="font-display text-3xl font-bold text-white"
-              />
-              <span className="font-mono-tech text-xs text-[#8a8a8a]">
-                VOTERS (2023)
-              </span>
-            </div>
-            <div className="mt-2 font-mono-tech text-[11px] text-[#8a8a8a]">
-              {snapshot.districts.length} Districts ·{" "}
-              {snapshot.lokSabhaSeats.length} LS ·{" "}
-              {stats.totalVillages.toLocaleString("en-IN")} Village links
-            </div>
-          </MotionCard>
-
-          <MotionCard delay={0.18} className="p-4">
-            <div className="flex items-center justify-between font-mono-tech text-[11px] uppercase tracking-wider text-[#8a8a8a]">
-              <span>Ground Ops Queue</span>
-              <Sparkles className="h-4 w-4 text-[#ff8800]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <AnimatedCounter
-                value={counts.issues + counts.stories + counts.visits}
-                className="font-display text-3xl font-bold text-white"
-              />
-              <span className="font-mono-tech text-xs text-[#ff8800]">
-                ACTIVE ITEMS
-              </span>
-            </div>
-            <div className="mt-2 font-mono-tech text-[11px] text-[#8a8a8a]">
-              {counts.issues} Issues · {counts.stories} Stories ·{" "}
-              {counts.visits} Visits · {counts.evidence} Vault
-            </div>
-          </MotionCard>
-        </section>
-
-        {/* SCAN TIER: Real MP GeoJSON Map + Seat Dossier + Division Matrix */}
-        <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <MotionCard delay={0.2} glow className="xl:col-span-7 p-4">
-            <MPGeoMap
-              constituencies={snapshot.constituencies}
-              selectedParty={selectedParty}
-              selectedReservation={selectedReservation}
-              selectedDivision={selectedDivision}
-              inspectedSeat={inspectedSeat}
-              activeOpsSeats={activeOpsSeats}
-              onSelectSeat={(seat) => setInspectedSeat(seat)}
-            />
-          </MotionCard>
-
-          {/* Right Column: Animated Seat Dossier + Division Matrix */}
-          <div className="xl:col-span-5 flex flex-col gap-4">
-            <AnimatePresence mode="wait">
-              {inspectedSeat && (
-                <motion.div
-                  key={inspectedSeat.no}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.2 }}
-                  className="rounded-md border border-[#ff8800]/50 intel-card intel-card-glow p-4 space-y-3"
-                >
+                key={inspectedSeat.no}
+                initial={{ opacity: 0, x: 8 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -6 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="card h-full overflow-hidden"
+              >
+                <div className="border-b border-line p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-2 font-mono-tech text-[11px]">
-                        <span className="px-1.5 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800] font-semibold">
-                          AC #{inspectedSeat.no}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
-                          {inspectedSeat.reserved_for}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded border border-[#242424] text-[#9ca3af]">
-                          {inspectedSeat.division ?? "MP"} Div
-                        </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone="accent">AC {inspectedSeat.no}</Badge>
+                        <Badge>{inspectedSeat.reserved_for}</Badge>
+                        {inspectedSeat.division && <Badge>{inspectedSeat.division} division</Badge>}
                       </div>
-                      <h3 className="font-display text-lg font-bold text-white mt-1.5">
-                        {inspectedSeat.name}
-                      </h3>
-                      <p className="text-xs text-[#8a8a8a]">
-                        District: {inspectedSeat.districts.join(", ")} · Lok
-                        Sabha: #{inspectedSeat.lok_sabha_no}{" "}
-                        {inspectedSeat.lok_sabha_name}
+                      <h3 className="mt-2 text-[20px] font-bold tracking-tight text-fg">{inspectedSeat.name}</h3>
+                      <p className="text-[12.5px] text-fg-muted">
+                        {inspectedSeat.districts.join(", ")} · Lok Sabha {inspectedSeat.lok_sabha_name}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setInspectedSeat(null)}
-                      className="p-1 text-[#6b7280] hover:text-white"
-                      aria-label="Close dossier"
-                    >
+                    <button type="button" onClick={() => setInspectedSeat(null)} className="btn btn-ghost btn-icon btn-sm" aria-label="Clear selection">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2.5 font-mono-tech text-xs">
-                    <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                      <div className="text-[10px] text-[#6b7280] uppercase">
-                        Sitting MLA
-                      </div>
-                      <div className="text-white font-semibold mt-0.5 truncate">
-                        {inspectedSeat.current_mla}
-                      </div>
-                      <div
-                        className="text-[11px]"
-                        style={{
-                          color: getPartyColor(inspectedSeat.current_party),
-                        }}
-                      >
-                        {inspectedSeat.current_party} · Margin{" "}
-                        {inspectedSeat.margin_2023?.toLocaleString("en-IN") ??
-                          "—"}
-                      </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-px bg-line">
+                  {[
+                    {
+                      k: "Sitting MLA",
+                      v: (
+                        <>
+                          {inspectedSeat.current_mla}{" "}
+                          <span className="badge" style={{ color: getPartyColor(inspectedSeat.current_party), background: getPartyBg(inspectedSeat.current_party) }}>
+                            {inspectedSeat.current_party}
+                          </span>
+                        </>
+                      ),
+                    },
+                    { k: "2023 margin", v: inspectedSeat.margin_2023?.toLocaleString("en-IN") ?? "—" },
+                    { k: "Electorate 2023", v: inspectedSeat.electorate_2023?.toLocaleString("en-IN") ?? "—" },
+                    { k: "Est. turnout", v: inspectedSeat.est_turnout_pct_2023 ? `${inspectedSeat.est_turnout_pct_2023}%` : "—" },
+                    { k: "Villages (LGD)", v: inspectedSeat.villages_count.toLocaleString("en-IN") },
+                    { k: "Urban wards", v: inspectedSeat.urban_wards_count.toLocaleString("en-IN") },
+                  ].map((row) => (
+                    <div key={row.k} className="bg-surface px-4 py-2.5">
+                      <dt className="text-[11.5px] text-fg-muted">{row.k}</dt>
+                      <dd className="mt-0.5 text-[13.5px] font-semibold text-fg tabular">{row.v}</dd>
                     </div>
-                    <div className="rounded border border-[#242424] bg-[#0a0a0a] p-2.5">
-                      <div className="text-[10px] text-[#6b7280] uppercase">
-                        Electorate &amp; Coords
-                      </div>
-                      <div className="text-white font-semibold mt-0.5">
-                        {inspectedSeat.electorate_2023?.toLocaleString(
-                          "en-IN"
-                        ) ?? "—"}
-                      </div>
-                      <div className="text-[11px] text-[#8a8a8a]">
-                        {inspectedSeat.lat.toFixed(3)}°N,{" "}
-                        {inspectedSeat.lng.toFixed(3)}°E
-                      </div>
+                  ))}
+                </dl>
+                <div className="space-y-3 p-4">
+                  {seatOps && (
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      {[
+                        { l: "Issues", n: seatOps.issues },
+                        { l: "Stories", n: seatOps.stories },
+                        { l: "Visits", n: seatOps.visits },
+                        { l: "Episodes", n: seatOps.episodes },
+                      ].map((x) => (
+                        <div key={x.l} className="well py-2">
+                          <div className="text-[16px] font-bold text-fg tabular">{x.n}</div>
+                          <div className="text-[11px] text-fg-muted">{x.l}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {inspectedSeat.by_election_note && (
+                    <p className="flex gap-2 rounded-lg bg-info/8 p-2.5 text-[12px] text-info-ink">
+                      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {inspectedSeat.by_election_note}
+                    </p>
+                  )}
+                  <Link href={`/constituencies/${inspectedSeat.no}`} className="btn btn-primary w-full">
+                    Open constituency dossier <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="card flex h-full flex-col p-4"
+              >
+                <h3 className="text-[15px] font-semibold text-fg">Sitting mandate</h3>
+                <p className="mt-0.5 text-[12px] text-fg-muted">Current party of each seat, including post-2023 by-elections.</p>
+                <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-2">
+                  {Object.entries(stats.party)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([p, n], i) => (
+                      <motion.div
+                        key={p}
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.5, delay: 0.1 + i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                        style={{ width: `${(n / snapshot.constituencies.length) * 100}%`, background: getPartyColor(p), transformOrigin: "left" }}
+                      />
+                    ))}
+                </div>
+                <ul className="mt-3 space-y-1.5">
+                  {Object.entries(stats.party)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([p, n]) => (
+                      <li key={p} className="flex items-center justify-between text-[13px]">
+                        <span className="inline-flex items-center gap-2 text-fg">
+                          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: getPartyColor(p) }} /> {p}
+                        </span>
+                        <span className="font-semibold text-fg tabular">{n}</span>
+                      </li>
+                    ))}
+                </ul>
+                <div className="mt-5 border-t border-line pt-4">
+                  <h4 className="text-[13px] font-semibold text-fg">Seats by division</h4>
+                  <ul className="mt-2 space-y-1">
+                    {stats.divisions.map((d) => {
+                      const n = stats.seatsByDivision.get(d) ?? 0;
+                      const active = selectedDivision === d;
+                      return (
+                        <li key={d}>
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setSelectedDivision(active ? "ALL" : d)}
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-[12.5px] transition-colors ${active ? "bg-accent/12 text-accent-ink" : "text-fg-muted hover:bg-surface-2 hover:text-fg"}`}
+                          >
+                            <span className="w-24 truncate text-left">{d}</span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+                              <span className="block h-full rounded-full bg-fg-subtle" style={{ width: `${(n / stats.maxDivision) * 100}%` }} />
+                            </span>
+                            <span className="w-6 text-right tabular">{n}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <p className="mt-auto pt-4 text-[12px] text-fg-subtle">Select a seat on the map to inspect it.</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
+
+      {/* D — Ground intelligence */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4" aria-label="Ground intelligence">
+        <SectionCard
+          title="Active issues"
+          icon={AlertTriangle}
+          bodyClassName="p-2"
+          actions={
+            <Link href="/issues" className="text-[12px] font-medium text-accent-ink hover:underline">
+              All
+            </Link>
+          }
+        >
+          {ops.openIssues.length === 0 ? (
+            <p className="p-3 text-[13px] text-fg-muted">No unresolved issues.</p>
+          ) : (
+            <ul>
+              {[...ops.openIssues]
+                .sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity])
+                .slice(0, 4)
+                .map((i) => (
+                  <li key={i.id} className="rounded-lg px-2 py-2 hover:bg-surface-hover">
+                    <div className="flex items-center gap-2">
+                      <Badge tone={SEVERITY_TONE[i.severity]} dot>
+                        {i.severity}
+                      </Badge>
+                      <span className="truncate text-[11.5px] text-fg-muted">{i.constituency_name}</span>
+                    </div>
+                    <div className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-fg">{i.title}</div>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Recent story leads"
+          icon={Sparkles}
+          bodyClassName="p-2"
+          actions={
+            <Link href="/stories" className="text-[12px] font-medium text-accent-ink hover:underline">
+              All
+            </Link>
+          }
+        >
+          {stories.length === 0 ? (
+            <p className="p-3 text-[13px] text-fg-muted">No story leads yet.</p>
+          ) : (
+            <ul>
+              {[...stories]
+                .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
+                .slice(0, 4)
+                .map((s) => (
+                  <li key={s.id} className="rounded-lg px-2 py-2 hover:bg-surface-hover">
+                    <div className="flex items-center gap-2">
+                      <Badge tone={PRIORITY_TONE[s.priority]}>{s.priority}</Badge>
+                      <span className="truncate text-[11.5px] text-fg-muted">
+                        {s.status} · {s.constituency_name}
+                      </span>
+                    </div>
+                    <div className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-fg">{s.title}</div>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Upcoming visits"
+          icon={CalendarClock}
+          bodyClassName="p-2"
+          actions={
+            <Link href="/visits" className="text-[12px] font-medium text-accent-ink hover:underline">
+              All
+            </Link>
+          }
+        >
+          {ops.upcoming.length === 0 ? (
+            <p className="p-3 text-[13px] text-fg-muted">Nothing scheduled from today onward.</p>
+          ) : (
+            <ul>
+              {ops.upcoming.slice(0, 4).map((v) => (
+                <li key={v.id} className="flex gap-3 rounded-lg px-2 py-2 hover:bg-surface-hover">
+                  <div className="w-11 shrink-0 rounded-md border border-line bg-surface-2 py-1 text-center">
+                    <div className="text-[10px] font-semibold uppercase text-fg-muted" suppressHydrationWarning>
+                      {shortDate(v.visit_date).split(" ")[2] ?? ""}
+                    </div>
+                    <div className="text-[15px] font-bold leading-none text-fg tabular">{Number(v.visit_date.slice(8, 10))}</div>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium text-fg">{v.location_name}</div>
+                    <div className="flex items-center gap-1.5 text-[11.5px] text-fg-muted">
+                      <Badge tone={VISIT_STATUS_TONE[v.status]}>{v.status}</Badge>
+                      <span className="truncate">{v.constituency_name}</span>
                     </div>
                   </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
 
-                  <div className="text-[11px] text-[#9ca3af] space-y-1 border-t border-[#242424] pt-2.5">
-                    <div>
-                      <span className="font-mono-tech text-[#6b7280]">
-                        LGD Footprint:
-                      </span>{" "}
-                      {inspectedSeat.villages_count} villages ·{" "}
-                      {inspectedSeat.urban_wards_count} urban wards
-                    </div>
-                    {inspectedSeat.tehsils_covered && (
-                      <div className="line-clamp-2">
-                        <span className="font-mono-tech text-[#6b7280]">
-                          Tehsils:
-                        </span>{" "}
-                        {inspectedSeat.tehsils_covered}
+        <SectionCard
+          title="Production status"
+          icon={Clapperboard}
+          actions={
+            <Link href="/pipeline" className="text-[12px] font-medium text-accent-ink hover:underline">
+              Board
+            </Link>
+          }
+        >
+          {episodes.length === 0 ? (
+            <p className="text-[13px] text-fg-muted">No episodes in the pipeline.</p>
+          ) : (
+            <ul className="space-y-2.5">
+              {ops.stageCounts.map(({ stage, n }, i) => (
+                <li key={stage}>
+                  <div className="flex items-center justify-between text-[12.5px]">
+                    <span className="text-fg-muted">{stage}</span>
+                    <span className="font-semibold text-fg tabular">{n}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: n / totalEpisodes }}
+                      transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ transformOrigin: "left" }}
+                      className={`h-full rounded-full ${STAGE_TONE[stage] === "success" ? "bg-success" : STAGE_TONE[stage] === "accent" ? "bg-accent" : STAGE_TONE[stage] === "warning" ? "bg-warning" : STAGE_TONE[stage] === "info" ? "bg-info" : "bg-fg-subtle"}`}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </section>
+
+      {/* E + F — Activity, quick actions, data notes */}
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <SectionCard className="xl:col-span-7" title="Recent activity" description="Latest records across issues, stories, evidence and episodes." icon={FileText} bodyClassName="px-4 py-2">
+          {activity.length === 0 ? (
+            <EmptyState title="No activity yet" description="New issues, leads, evidence and episode updates will appear here." />
+          ) : (
+            <ol className="relative">
+              {activity.map((a, i) => {
+                const Icon = a.icon;
+                return (
+                  <li key={a.key} className="relative flex gap-3 py-2.5">
+                    {i < activity.length - 1 && <span className="absolute left-[13px] top-9 h-[calc(100%-24px)] w-px bg-line" aria-hidden />}
+                    <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-fg-muted">
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[12px] text-fg-muted">
+                        <span>
+                          {a.verb} · {a.seat}
+                        </span>
+                        <time dateTime={a.at} className="shrink-0 tabular" suppressHydrationWarning>
+                          {relativeTime(a.at)}
+                        </time>
                       </div>
-                    )}
-                    {inspectedSeat.by_election_note && (
-                      <div className="text-[#ff8800] font-mono-tech text-[10px] pt-1">
-                        Note: {inspectedSeat.by_election_note}
-                      </div>
-                    )}
-                    <div className="pt-2">
-                      <Link
-                        href={`/constituencies/${inspectedSeat.no}`}
-                        className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#ff8800] hover:underline"
-                      >
-                        Open Full Constituency Dossier
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      <Link href={a.href} className="mt-0.5 block truncate text-[13.5px] font-medium text-fg hover:text-accent-ink">
+                        {a.title}
                       </Link>
                     </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Division Coverage Matrix */}
-            <MotionCard delay={0.25} className="p-4 flex-1">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="font-display text-sm font-bold text-white">
-                  10 Administrative Divisions
-                </h2>
-                {selectedDivision !== "ALL" && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDivision("ALL")}
-                    className="font-mono-tech text-[10px] text-[#ff8800] hover:underline"
-                  >
-                    Reset filter
-                  </button>
-                )}
-              </div>
-              <div className="space-y-2 max-h-[225px] overflow-y-auto pr-1">
-                {stats.divisions.map((div) => {
-                  const active = selectedDivision === div.name;
-                  const bjpPct = (div.bjp / div.total) * 100;
-                  const incPct = (div.inc / div.total) * 100;
-                  return (
-                    <button
-                      key={div.name}
-                      type="button"
-                      onClick={() =>
-                        setSelectedDivision(active ? "ALL" : div.name)
-                      }
-                      className={`w-full text-left rounded border px-2.5 py-2 transition-colors ${
-                        active
-                          ? "border-[#ff8800] bg-[#ff8800]/10"
-                          : "border-[#1f1f1f] bg-[#0a0a0a] hover:border-[#333]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-white">
-                          {div.name}
-                        </span>
-                        <span className="font-mono-tech text-[11px] text-[#8a8a8a]">
-                          {div.total} seats ·{" "}
-                          <span className="text-[#ff8800]">{div.bjp}</span>/
-                          <span className="text-[#38bdf8]">{div.inc}</span>
-                          {div.bap > 0 && (
-                            <>
-                              /<span className="text-[#22c55e]">{div.bap}</span>
-                            </>
-                          )}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-1 w-full rounded-full bg-[#1a1a1a] overflow-hidden flex">
-                        <div
-                          style={{ width: `${bjpPct}%` }}
-                          className="bg-[#ff8800]"
-                        />
-                        <div
-                          style={{ width: `${incPct}%` }}
-                          className="bg-[#38bdf8]"
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </MotionCard>
-          </div>
-        </section>
-
-        {/* Episode Pipeline + Field Ops Feeds */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <MotionCard delay={0.28} className="lg:col-span-5 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-white">
-                Episode Pipeline Status
-              </h2>
-              <Link
-                href="/pipeline"
-                className="font-mono-tech text-[11px] text-[#ff8800] hover:underline"
-              >
-                Open Board →
-              </Link>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5 font-mono-tech text-center">
-              {EPISODE_STAGES.map((stage) => (
-                <div
-                  key={stage}
-                  className="rounded border border-[#242424] bg-[#0a0a0a] py-2 px-1"
-                >
-                  <div className="text-lg font-bold text-white">
-                    {stageCounts[stage]}
-                  </div>
-                  <div className="text-[9px] uppercase tracking-wider text-[#8a8a8a] truncate">
-                    {stage}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="space-y-2 pt-1">
-              {snapshot.episodes.slice(0, 4).map((ep) => (
-                <div
-                  key={ep.id}
-                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2 flex items-center justify-between gap-2 hover:border-[#333] transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-white truncate">
-                      {ep.title}
-                    </div>
-                    <div className="font-mono-tech text-[10px] text-[#6b7280]">
-                      #{ep.constituency_no} {ep.constituency_name} ·{" "}
-                      {ep.assignee}
-                    </div>
-                  </div>
-                  <span className="shrink-0 font-mono-tech text-[10px] px-2 py-0.5 rounded bg-[#ff8800]/15 text-[#ff8800]">
-                    {ep.stage}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </MotionCard>
-
-          <MotionCard delay={0.32} className="lg:col-span-4 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-white">
-                Priority Issues &amp; Field Visits
-              </h2>
-              <Link
-                href="/issues"
-                className="font-mono-tech text-[11px] text-[#ff8800] hover:underline"
-              >
-                Tracker →
-              </Link>
-            </div>
-            <div className="space-y-2">
-              {snapshot.issues.slice(0, 3).map((iss) => (
-                <div
-                  key={iss.id}
-                  className="rounded border border-[#1f1f1f] bg-[#0a0a0a] px-3 py-2 hover:border-[#333] transition-colors"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[10px] text-[#ff8800]">
-                      #{iss.constituency_no} {iss.constituency_name} ·{" "}
-                      {iss.category}
-                    </span>
-                    <span
-                      className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${
-                        iss.severity === "Critical"
-                          ? "bg-[#ef4444]/15 text-[#ef4444]"
-                          : "bg-[#eab308]/15 text-[#eab308]"
-                      }`}
-                    >
-                      {iss.severity}
-                    </span>
-                  </div>
-                  <div className="text-xs text-white mt-1 line-clamp-1">
-                    {iss.title}
-                  </div>
-                </div>
-              ))}
-              {snapshot.visits.slice(0, 1).map((vis) => (
-                <div
-                  key={vis.id}
-                  className="rounded border border-[#22c55e]/30 bg-[#22c55e]/5 px-3 py-2"
-                >
-                  <div className="flex items-center justify-between font-mono-tech text-[10px] text-[#22c55e]">
-                    <span>NEXT VISIT · {vis.visit_date}</span>
-                    <span>{vis.status}</span>
-                  </div>
-                  <div className="text-xs text-white mt-0.5">
-                    #{vis.constituency_no} {vis.constituency_name} —{" "}
-                    {vis.location_name}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </MotionCard>
-
-          <MotionCard delay={0.36} className="lg:col-span-3 p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-[#ff8800]" />
-              <h2 className="font-display text-sm font-bold text-white">
-                LGD Data Watch
-              </h2>
-            </div>
-            <div className="space-y-2 text-[11px] text-[#9ca3af]">
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-2.5">
-                <div className="font-mono-tech text-white">
-                  62 Raigaon (SC) · 0 PRI villages
-                </div>
-                <p className="text-[#6b7280] mt-0.5">
-                  LGD omits village mapping; verify via Satna DEO roll.
-                </p>
-              </div>
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-2.5">
-                <div className="font-mono-tech text-white">
-                  {stats.flaggedChecks} Seats · LGD ward gaps
-                </div>
-                <p className="text-[#6b7280] mt-0.5">
-                  24 seats lack town wards in LGD (Bhopal/Indore/Jabalpur).
-                </p>
-              </div>
-              <div className="rounded border border-[#1f1f1f] bg-[#0a0a0a] p-2.5">
-                <div className="font-mono-tech text-white">
-                  1,842 Dual-seat villages
-                </div>
-                <p className="text-[#6b7280] mt-0.5">
-                  83 towns also differ between LGD ward &amp; village lists.
-                </p>
-              </div>
-            </div>
-          </MotionCard>
-        </section>
-
-        {/* DRILL TIER: Interactive 230-Constituency Directory Preview */}
-        <MotionCard delay={0.4} className="p-4 space-y-3">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base font-bold text-white">
-                Constituency Master Index ({filteredConstituencies.length} / 230)
-              </h2>
-              <p className="font-mono-tech text-[11px] text-[#8a8a8a]">
-                Click any row to highlight on the Madhya Pradesh GeoJSON map.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono-tech text-xs">
-              <input
-                type="text"
-                value={tableQuery}
-                onChange={(e) => setTableQuery(e.target.value)}
-                placeholder="Filter seat, district, MLA, Lok Sabha..."
-                className="h-8 w-56 rounded border border-[#242424] bg-[#0a0a0a] px-2.5 text-xs text-white placeholder:text-[#545454] focus:outline-none focus:border-[#ff8800]"
-              />
-              <select
-                value={selectedParty}
-                onChange={(e) => setSelectedParty(e.target.value)}
-                className="h-8 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-              >
-                <option value="ALL">All Parties</option>
-                <option value="BJP">BJP</option>
-                <option value="INC">INC</option>
-                <option value="BAP">BAP</option>
-              </select>
-              <select
-                value={selectedReservation}
-                onChange={(e) => setSelectedReservation(e.target.value)}
-                className="h-8 rounded border border-[#242424] bg-[#0a0a0a] px-2 text-xs text-white focus:outline-none focus:border-[#ff8800]"
-              >
-                <option value="ALL">All Categories</option>
-                <option value="General">General (148)</option>
-                <option value="SC">SC (35)</option>
-                <option value="ST">ST (47)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto border border-[#1f1f1f] rounded">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-[#0a0a0a] font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a] border-b border-[#242424]">
-                <tr>
-                  <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">Constituency</th>
-                  <th className="py-2.5 px-3">Cat</th>
-                  <th className="py-2.5 px-3">District / Division</th>
-                  <th className="py-2.5 px-3">Lok Sabha</th>
-                  <th className="py-2.5 px-3">Sitting MLA</th>
-                  <th className="py-2.5 px-3 text-right">Margin</th>
-                  <th className="py-2.5 px-3 text-right">Electorate</th>
-                  <th className="py-2.5 px-3 text-right">Coords</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#1a1a1a]">
-                {filteredConstituencies.slice(0, 25).map((c) => {
-                  const selected = inspectedSeat?.no === c.no;
-                  return (
-                    <tr
-                      key={c.no}
-                      onClick={() => setInspectedSeat(c)}
-                      className={`cursor-pointer transition-colors ${
-                        selected ? "bg-[#ff8800]/12" : "hover:bg-[#161616]"
-                      }`}
-                    >
-                      <td className="py-2 px-3 font-mono-tech text-[#ff8800]">
-                        {c.no}
-                      </td>
-                      <td className="py-2 px-3 font-medium text-white">
-                        {c.name}
-                        {c.data_check && (
-                          <AlertTriangle className="inline h-3 w-3 text-[#eab308] ml-1.5" />
-                        )}
-                      </td>
-                      <td className="py-2 px-3 font-mono-tech text-[11px] text-[#9ca3af]">
-                        {c.reserved_for}
-                      </td>
-                      <td className="py-2 px-3 text-[#d1d5db]">
-                        {c.primary_district}
-                        <span className="text-[#6b7280] ml-1">
-                          · {c.division ?? "—"}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-[#9ca3af]">
-                        {c.lok_sabha_name}
-                      </td>
-                      <td className="py-2 px-3">
-                        <span className="text-white">{c.current_mla}</span>{" "}
-                        <span
-                          className="font-mono-tech text-[10px] px-1.5 py-0.5 rounded ml-1"
-                          style={{
-                            color: getPartyColor(c.current_party),
-                            backgroundColor: getPartyBg(c.current_party),
-                          }}
-                        >
-                          {c.current_party}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono-tech text-[#d1d5db]">
-                        {c.margin_2023?.toLocaleString("en-IN") ?? "—"}
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono-tech text-[#9ca3af]">
-                        {c.electorate_2023?.toLocaleString("en-IN") ?? "—"}
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono-tech text-[11px] text-[#6b7280]">
-                        {c.lat.toFixed(2)}, {c.lng.toFixed(2)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {filteredConstituencies.length > 25 && (
-            <div className="flex items-center justify-between font-mono-tech text-[11px] text-[#8a8a8a] pt-1">
-              <span>
-                Showing first 25 of {filteredConstituencies.length} matching
-                seats.
-              </span>
-              <Link
-                href="/constituencies"
-                className="text-[#ff8800] hover:underline"
-              >
-                Open Full 230 Explorer →
-              </Link>
-            </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </MotionCard>
-      </div>
-    </AppShell>
+        </SectionCard>
+
+        <div className="space-y-4 xl:col-span-5">
+          <SectionCard title="Quick actions" icon={Plus}>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {CREATE_ACTIONS.map((a) => {
+                const Icon = a.icon;
+                return (
+                  <motion.div key={a.entity} whileHover={{ y: -1 }} whileTap={{ scale: 0.985 }} transition={{ duration: 0.12 }}>
+                    <Link href={`${a.href}?new=1`} className="group flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 transition-colors hover:border-accent/60 hover:bg-accent/5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-md bg-surface-2 text-fg-muted group-hover:text-accent-ink">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="flex-1 text-[13px] font-medium text-fg">{a.label}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-fg-subtle transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Data notes" description="Known gaps in the source workbook (LGD, Dec 2026 audit)." icon={Info}>
+            <ul className="space-y-2.5 text-[12.5px] leading-relaxed text-fg-muted">
+              <li>
+                <span className="font-semibold text-fg">{flaggedChecks} seats carry an LGD data-check flag</span> (e.g. 62 Raigaon has no PRI villages in LGD).{" "}
+                <Link href="/constituencies?lgd=1" className="text-accent-ink hover:underline">
+                  Review
+                </Link>
+              </li>
+              <li>
+                <span className="font-semibold text-fg">Village counts differ by method:</span> 57,502 unique LGD villages statewide; seat-level rows total 59,344 because 1,842 villages are mapped to two seats.
+              </li>
+              <li>
+                <span className="font-semibold text-fg">24 seats lack LGD town wards</span>, and 83 towns differ between the LGD ward and village lists.
+              </li>
+            </ul>
+          </SectionCard>
+        </div>
+      </section>
+    </div>
   );
 }

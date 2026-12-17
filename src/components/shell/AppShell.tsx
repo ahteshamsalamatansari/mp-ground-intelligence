@@ -1,392 +1,640 @@
 "use client";
 
-import { motion, AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { TacticalTicker } from "@/components/ui/MotionPrimitives";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity,
-  AlertTriangle,
-  Archive,
-  Clapperboard,
-  Compass,
-  Database,
-  FileText,
-  MapPin,
+  ChevronRight,
+  ChevronsLeft,
+  CornerDownLeft,
+  Map as MapIcon,
   Menu,
+  Plus,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
-import type { Constituency } from "@/types/mp-intel";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import {
+  ALL_NAV_ITEMS,
+  CREATE_ACTIONS,
+  CREATE_EVENT,
+  NAV_GROUPS,
+  SETTINGS_ITEM,
+  SIDEBAR_STORAGE_KEY,
+  isActivePath,
+  type NavItem,
+} from "./nav-config";
+
+export interface SearchSeat {
+  no: number;
+  name: string;
+  district: string;
+  mla: string;
+  party: string;
+  reserved: string;
+}
+
+export interface SearchDistrict {
+  name: string;
+  division: string;
+}
 
 interface AppShellProps {
   children: React.ReactNode;
-  sourceMode: "supabase" | "local-seed";
-  constituencies?: Constituency[];
-  counts?: {
-    constituencies: number;
-    issues: number;
-    stories: number;
-    visits: number;
-    evidence: number;
-    episodes: number;
-  };
-  onSelectConstituency?: (constituency: Constituency) => void;
+  seats: SearchSeat[];
+  districts: SearchDistrict[];
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Command Overview", icon: Activity, badgeKey: null, hour: "H1" },
-  {
-    href: "/constituencies",
-    label: "Constituency Explorer",
-    icon: Compass,
-    badgeKey: "constituencies" as const,
-    hour: "H2",
-  },
-  {
-    href: "/issues",
-    label: "Issue Tracker",
-    icon: AlertTriangle,
-    badgeKey: "issues" as const,
-    hour: "H3",
-  },
-  {
-    href: "/stories",
-    label: "Story Finder",
-    icon: Sparkles,
-    badgeKey: "stories" as const,
-    hour: "H3",
-  },
-  {
-    href: "/visits",
-    label: "Ground Visit Planner",
-    icon: MapPin,
-    badgeKey: "visits" as const,
-    hour: "H4",
-  },
-  {
-    href: "/evidence",
-    label: "Evidence Vault",
-    icon: Archive,
-    badgeKey: "evidence" as const,
-    hour: "H3",
-  },
-  {
-    href: "/pipeline",
-    label: "Episode Pipeline",
-    icon: Clapperboard,
-    badgeKey: "episodes" as const,
-    hour: "H5",
-  },
-];
+export function districtSlug(name: string) {
+  return encodeURIComponent(name);
+}
 
-export function AppShell({
-  children,
-  sourceMode,
-  constituencies = [],
-  counts = {
-    constituencies: 230,
-    issues: 0,
-    stories: 0,
-    visits: 0,
-    evidence: 0,
-    episodes: 0,
-  },
-  onSelectConstituency,
-}: AppShellProps) {
+/* ------------------------------------------------------------------ */
+
+function BrandMark({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link href="/" className="group flex min-w-0 items-center gap-2.5" aria-label="MP Ground Intelligence home">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-[12px] font-extrabold tracking-tight text-accent-fg">
+        MP
+      </span>
+      {!compact && (
+        <span className="nav-label min-w-0 leading-tight">
+          <span className="block truncate text-[14px] font-bold text-white">Ground Intelligence</span>
+          <span className="block truncate text-[11px] text-sidebar-muted">Madhya Pradesh research desk</span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function NavLinkItem({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: NavItem;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={`nav-link group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${
+        active ? "text-white" : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-fg"
+      }`}
+    >
+      {active && (
+        <motion.span
+          layoutId="sidebar-active"
+          transition={{ type: "spring", stiffness: 480, damping: 40 }}
+          className="absolute inset-0 rounded-lg bg-sidebar-active"
+        >
+          <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-accent" />
+        </motion.span>
+      )}
+      <Icon
+        className={`relative z-10 h-[18px] w-[18px] shrink-0 ${active ? "text-accent" : ""}`}
+        strokeWidth={1.9}
+      />
+      <span className="nav-label relative z-10 truncate">{item.label}</span>
+      <span role="tooltip" className="nav-tip">
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
+function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+  return (
+    <nav aria-label="Primary" className="flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <div className="nav-label mb-1.5 px-2.5 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-sidebar-muted/80">
+            {group.label}
+          </div>
+          <div className="nav-group-rule mx-2.5 mb-2 hidden h-px bg-sidebar-border" />
+          <ul className="space-y-0.5">
+            {group.items.map((item) => (
+              <li key={item.href}>
+                <NavLinkItem
+                  item={item}
+                  active={pathname ? isActivePath(pathname, item.href) : false}
+                  onNavigate={onNavigate}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function ActiveNavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [quickQuery, setQuickQuery] = useState("");
+  return <NavList pathname={pathname} onNavigate={onNavigate} />;
+}
 
-  const searchHits = useMemo(() => {
-    const q = quickQuery.trim().toLowerCase();
-    if (!q) return [];
-    return constituencies
-      .filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.primary_district.toLowerCase().includes(q) ||
-          c.current_mla.toLowerCase().includes(q) ||
-          String(c.no) === q
-      )
-      .slice(0, 7);
-  }, [constituencies, quickQuery]);
+function ActiveSettingsLink({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <NavLinkItem
+      item={SETTINGS_ITEM}
+      active={isActivePath(pathname, SETTINGS_ITEM.href)}
+      onNavigate={onNavigate}
+    />
+  );
+}
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0a0a0a] border-r border-[#242424]">
-      {/* Brand Block */}
-      <div className="px-4 py-5 border-b border-[#242424]">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="h-8 w-8 rounded-md bg-[#ff8800]/15 border border-[#ff8800]/50 flex items-center justify-center text-[#ff8800] font-mono-tech text-xs font-bold">
-              MP
-            </div>
-            <div>
-              <div className="font-display text-sm font-bold tracking-wide text-white group-hover:text-[#ff8800] transition-colors">
-                GROUND INTEL
-              </div>
-              <div className="font-mono-tech text-[10px] tracking-widest text-[#8a8a8a] uppercase">
-                230 VIDHAN SABHA OPS
-              </div>
-            </div>
-          </Link>
+function SidebarBody({
+  onNavigate,
+  onToggleCollapse,
+  mobile = false,
+}: {
+  onNavigate?: () => void;
+  onToggleCollapse?: () => void;
+  mobile?: boolean;
+}) {
+  return (
+    <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-14 items-center justify-between gap-2 border-b border-sidebar-border px-4">
+        <BrandMark />
+        {mobile && (
           <button
             type="button"
-            onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1 text-[#8a8a8a] hover:text-white"
+            onClick={onNavigate}
+            className="rounded-md p-1.5 text-sidebar-muted hover:bg-sidebar-hover hover:text-white"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        <div className="px-2 pb-2 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#545454]">
-          Modules
-        </div>
-        {NAV_ITEMS.map((item) => {
-          const active =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          const badgeVal = item.badgeKey ? counts[item.badgeKey] : null;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={`relative flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium transition-colors border ${
-                active
-                  ? "text-white border-[#ff8800]/50"
-                  : "text-[#9ca3af] border-transparent hover:bg-[#141414] hover:text-white"
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="sidebar-active-pill"
-                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-md bg-[#ff8800]/12 -z-0"
-                />
-              )}
-              <span className="relative z-10 flex items-center gap-2.5">
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? "text-[#ff8800]" : "text-[#6b7280]"
-                  }`}
-                />
-                <span>{item.label}</span>
-              </span>
-              <span className="relative z-10 flex items-center gap-1.5">
-                {badgeVal !== null && (
-                  <span
-                    className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${
-                      active
-                        ? "bg-[#ff8800]/20 text-[#ff8800]"
-                        : "bg-[#1a1a1a] text-[#8a8a8a]"
-                    }`}
-                  >
-                    {badgeVal}
-                  </span>
-                )}
-              </span>
-            </Link>
-          );
-        })}
+      <Suspense fallback={<NavList pathname={null} />}>
+        <ActiveNavList onNavigate={onNavigate} />
+      </Suspense>
 
-        {/* Execution Roadmap Status */}
-        <div className="pt-6 px-2">
-          <div className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#545454] mb-2">
-            MVP Build Plan
-          </div>
-          <div className="rounded-md border border-[#242424] bg-[#111111] p-3 space-y-2 font-mono-tech text-[11px]">
-            <div className="flex items-center justify-between text-[#22c55e]">
-              <span>H1 · Setup &amp; Layout</span>
-              <span>DONE</span>
-            </div>
-            <div className="flex items-center justify-between text-[#22c55e]">
-              <span>H2 · 230 Profiles</span>
-              <span>DONE</span>
-            </div>
-            <div className="flex items-center justify-between text-[#22c55e]">
-              <span>H3 · Issues &amp; Stories</span>
-              <span>DONE</span>
-            </div>
-            <div className="flex items-center justify-between text-[#22c55e]">
-              <span>H4 · Field Map</span>
-              <span>DONE</span>
-            </div>
-            <div className="flex items-center justify-between text-[#22c55e]">
-              <span>H5 · Episode Board</span>
-              <span>DONE</span>
-            </div>
-            <div className="flex items-center justify-between text-white border-t border-[#1e1e1e] pt-1.5">
-              <span>H6 · Seed &amp; Deploy</span>
-              <span className="text-[#22c55e]">READY</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Footer Status */}
-      <div className="p-3 border-t border-[#242424] space-y-2">
-        <div className="rounded-md border border-[#242424] bg-[#111111] p-2.5">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-wider text-[#8a8a8a]">
-              <Database className="h-3.5 w-3.5 text-[#ff8800]" />
-              Data Engine
+      <div className="space-y-1 border-t border-sidebar-border px-3 py-3">
+        <Suspense fallback={<NavLinkItem item={SETTINGS_ITEM} active={false} />}>
+          <ActiveSettingsLink onNavigate={onNavigate} />
+        </Suspense>
+        {!mobile && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="nav-link group relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-[13px] font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg"
+            aria-label="Toggle sidebar"
+          >
+            <ChevronsLeft className="collapse-icon h-[18px] w-[18px] shrink-0 transition-transform duration-200" strokeWidth={1.9} />
+            <span className="nav-label">Collapse</span>
+            <span role="tooltip" className="nav-tip">
+              Expand sidebar
             </span>
-            <span
-              className={`font-mono-tech text-[10px] px-1.5 py-0.5 rounded ${
-                sourceMode === "supabase"
-                  ? "bg-[#22c55e]/15 text-[#22c55e]"
-                  : "bg-[#ff8800]/15 text-[#ff8800]"
-              }`}
-            >
-              {sourceMode === "supabase" ? "SUPABASE LIVE" : "LOCAL SEED"}
-            </span>
-          </div>
-          <p className="mt-1.5 text-[11px] text-[#6b7280] leading-snug">
-            {sourceMode === "supabase"
-              ? "Synced with Supabase PostgreSQL tables."
-              : "230 seats + coords + MLA data loaded locally. Add .env.local to sync Supabase."}
-          </p>
-        </div>
-        <div className="flex items-center justify-between px-1 font-mono-tech text-[10px] text-[#545454]">
-          <span className="flex items-center gap-1">
-            <FileText className="h-3 w-3" /> LGD Dec 2026
-          </span>
-          <span>55 DIST · 29 LS</span>
-        </div>
+          </button>
+        )}
       </div>
     </div>
   );
+}
+
+/* ------------------------------------------------------------------ */
+
+function Breadcrumbs() {
+  const pathname = usePathname();
+  const crumbs = useMemo(() => {
+    const parts = pathname.split("/").filter(Boolean);
+    const list: Array<{ href: string; label: string }> = [{ href: "/", label: "Overview" }];
+    if (parts.length === 0) return list;
+    const root = ALL_NAV_ITEMS.find((n) => n.href === `/${parts[0]}`);
+    list.push({ href: `/${parts[0]}`, label: root?.label ?? parts[0] });
+    if (parts[1]) {
+      const raw = decodeURIComponent(parts[1]);
+      list.push({
+        href: pathname,
+        label: parts[0] === "constituencies" ? `AC ${raw}` : raw,
+      });
+    }
+    return list;
+  }, [pathname]);
 
   return (
-    <div className="min-h-screen flex bg-[#0d0d0d] text-white">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="flex min-w-0 items-center gap-1 text-[13px]">
+        {crumbs.map((c, i) => {
+          const last = i === crumbs.length - 1;
+          return (
+            <li key={c.href + i} className={`flex min-w-0 items-center gap-1 ${i < crumbs.length - 2 ? "hidden sm:flex" : ""}`}>
+              {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />}
+              {last ? (
+                <span aria-current="page" className="truncate font-semibold text-fg">
+                  {c.label}
+                </span>
+              ) : (
+                <Link href={c.href} className="truncate text-fg-muted transition-colors hover:text-fg">
+                  {c.label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
 
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full">{sidebarContent}</div>
-          <button
-            type="button"
-            aria-label="Backdrop"
-            onClick={() => setMobileOpen(false)}
-            className="flex-1 bg-black/70 backdrop-blur-xs"
+/* ------------------------------------------------------------------ */
+
+type SearchResult =
+  | { kind: "page"; key: string; label: string; sub: string; href: string }
+  | { kind: "seat"; key: string; label: string; sub: string; href: string; no: number }
+  | { kind: "district"; key: string; label: string; sub: string; href: string };
+
+function CommandSearch({
+  open,
+  onClose,
+  seats,
+  districts,
+}: {
+  open: boolean;
+  onClose: () => void;
+  seats: SearchSeat[];
+  districts: SearchDistrict[];
+}) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const results = useMemo<SearchResult[]>(() => {
+    const q = query.trim().toLowerCase();
+    const pages: SearchResult[] = ALL_NAV_ITEMS.filter(
+      (n) => !q || n.label.toLowerCase().includes(q)
+    ).map((n) => ({ kind: "page", key: `p-${n.href}`, label: n.label, sub: "Go to page", href: n.href }));
+    if (!q) return pages;
+    const seatHits: SearchResult[] = seats
+      .filter(
+        (s) =>
+          String(s.no) === q ||
+          s.name.toLowerCase().includes(q) ||
+          s.district.toLowerCase().includes(q) ||
+          s.mla.toLowerCase().includes(q)
+      )
+      .slice(0, 8)
+      .map((s) => ({
+        kind: "seat",
+        key: `s-${s.no}`,
+        no: s.no,
+        label: s.name,
+        sub: `AC ${s.no} · ${s.district} · ${s.mla} (${s.party})`,
+        href: `/constituencies/${s.no}`,
+      }));
+    const districtHits: SearchResult[] = districts
+      .filter((d) => d.name.toLowerCase().includes(q))
+      .slice(0, 4)
+      .map((d) => ({
+        kind: "district",
+        key: `d-${d.name}`,
+        label: d.name,
+        sub: `District · ${d.division} division`,
+        href: `/districts?d=${encodeURIComponent(d.name)}`,
+      }));
+    return [...seatHits, ...districtHits, ...pages.slice(0, 4)];
+  }, [query, seats, districts]);
+
+  const go = useCallback(
+    (r: SearchResult | undefined) => {
+      if (!r) return;
+      onClose();
+      setQuery("");
+      router.push(r.href);
+    },
+    [onClose, router]
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => inputRef.current?.focus(), 30);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+
+  const safeCursor = Math.min(cursor, Math.max(0, results.length - 1));
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]">
+          <motion.div
+            className="absolute inset-0 bg-overlay backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            onClick={onClose}
+            aria-hidden
           />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search"
+            initial={{ opacity: 0, scale: 0.97, y: -8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.98, y: -4 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-modal"
+          >
+            <div className="flex items-center gap-3 border-b border-line px-4">
+              <Search className="h-4 w-4 shrink-0 text-fg-subtle" />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setCursor(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setCursor((c) => Math.min(results.length - 1, c + 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setCursor((c) => Math.max(0, c - 1));
+                  } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    go(results[safeCursor]);
+                  }
+                }}
+                placeholder="Search seats by name or number, MLAs, districts, pages…"
+                aria-label="Search seats, MLAs, districts and pages"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="command-results"
+                aria-activedescendant={results[safeCursor]?.key}
+                className="h-12 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
+              />
+              <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[10px] font-medium text-fg-subtle sm:block">
+                ESC
+              </kbd>
+            </div>
+            <ul id="command-results" role="listbox" className="max-h-[50vh] overflow-y-auto p-1.5">
+              {results.length === 0 && (
+                <li className="px-3 py-8 text-center text-[13px] text-fg-muted">
+                  No matches for “{query}”.
+                </li>
+              )}
+              {results.map((r, i) => (
+                <li key={r.key} id={r.key} role="option" aria-selected={i === safeCursor}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setCursor(i)}
+                    onClick={() => go(r)}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${
+                      i === safeCursor ? "bg-surface-2" : ""
+                    }`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-[11px] font-bold text-fg-muted tabular">
+                      {r.kind === "seat" ? r.no : r.kind === "district" ? <MapIcon className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-medium text-fg">{r.label}</span>
+                      <span className="block truncate text-[12px] text-fg-muted">{r.sub}</span>
+                    </span>
+                    {i === safeCursor && <CornerDownLeft className="h-3.5 w-3.5 text-fg-subtle" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
         </div>
       )}
+    </AnimatePresence>
+  );
+}
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Command Bar */}
-        <header className="sticky top-0 z-30 h-14 border-b border-[#242424] bg-[#0a0a0a]/90 backdrop-blur-md px-4 lg:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-xl relative">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded border border-[#242424] text-[#8a8a8a] hover:text-white"
-              aria-label="Open menu"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
+/* ------------------------------------------------------------------ */
 
-            <div className="relative flex-1">
-              <Search className="h-3.5 w-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={quickQuery}
-                onChange={(e) => setQuickQuery(e.target.value)}
-                placeholder="Quick jump: seat #, name, district, or MLA..."
-                className="w-full h-9 rounded-md border border-[#242424] bg-[#111111] pl-9 pr-3 text-xs text-white placeholder:text-[#545454] focus:outline-none focus:border-[#ff8800] font-mono-tech"
-              />
-              <AnimatePresence>
-                {searchHits.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.14 }}
-                    className="absolute left-0 right-0 top-10 rounded-md border border-[#242424] bg-[#111111] shadow-2xl overflow-hidden z-50"
-                  >
-                    {searchHits.map((c) => (
-                      <button
-                        key={c.no}
-                        type="button"
-                        onClick={() => {
-                          setQuickQuery("");
-                          if (onSelectConstituency) {
-                            onSelectConstituency(c);
-                          } else {
-                            router.push(`/constituencies/${c.no}`);
-                          }
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs hover:bg-[#1a1a1a] flex items-center justify-between border-b border-[#1c1c1c] last:border-0"
-                      >
-                        <div>
-                          <span className="font-mono-tech text-[#ff8800] mr-2">
-                            #{c.no}
-                          </span>
-                          <span className="font-medium text-white">
-                            {c.name}
-                          </span>
-                          <span className="text-[#8a8a8a] ml-2">
-                            {c.primary_district}
-                          </span>
-                        </div>
-                        <span className="font-mono-tech text-[10px] text-[#8a8a8a]">
-                          {c.current_mla} ({c.current_party})
-                        </span>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+function QuickCreate() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="btn btn-primary"
+      >
+        <Plus className="h-4 w-4" strokeWidth={2.4} />
+        <span className="hidden sm:inline">New</span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, scale: 0.96, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -2 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            style={{ transformOrigin: "top right" }}
+            className="absolute right-0 top-11 z-50 w-56 rounded-lg border border-line bg-surface p-1 shadow-pop"
+          >
+            <div className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">
+              Create
             </div>
+            {CREATE_ACTIONS.map((a) => {
+              const Icon = a.icon;
+              return (
+                <button
+                  key={a.entity}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    if (window.location.pathname === a.href) {
+                      window.dispatchEvent(new CustomEvent(CREATE_EVENT, { detail: a.entity }));
+                    } else {
+                      router.push(`${a.href}?new=1`);
+                    }
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+                >
+                  <Icon className="h-4 w-4" />
+                  {a.label}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+export function AppShell({ children, seats, districts }: AppShellProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const toggleCollapse = useCallback(() => {
+    const root = document.documentElement;
+    const collapsed = root.getAttribute("data-sidebar") === "collapsed";
+    if (collapsed) {
+      root.removeAttribute("data-sidebar");
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "expanded");
+    } else {
+      root.setAttribute("data-sidebar", "collapsed");
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, "collapsed");
+    }
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleCollapse();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [toggleCollapse]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  return (
+    <div className="flex min-h-screen bg-canvas text-fg">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-fg focus:shadow-pop"
+      >
+        Skip to content
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="app-sidebar sticky top-0 hidden h-screen shrink-0 lg:block">
+        <SidebarBody onToggleCollapse={toggleCollapse} />
+      </aside>
+
+      {/* Mobile drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.div
+              className="absolute inset-0 bg-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMobileOpen(false)}
+              aria-hidden
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="mobile-sidebar relative h-full w-[272px] shadow-modal"
+            >
+              <SidebarBody mobile onNavigate={() => setMobileOpen(false)} />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md lg:px-6">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="btn btn-ghost btn-icon lg:hidden"
+            aria-label="Open navigation"
+          >
+            <Menu className="h-[18px] w-[18px]" />
+          </button>
+
+          <div className="min-w-0 flex-1">
+            <Suspense fallback={<span className="text-[13px] text-fg-muted">MP Ground Intelligence</span>}>
+              <Breadcrumbs />
+            </Suspense>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 font-mono-tech text-[11px]">
-            <span className="px-2 py-1 rounded border border-[#242424] bg-[#111111] text-[#8a8a8a]">
-              STATE: <span className="text-white">MADHYA PRADESH</span>
-            </span>
-            <span className="px-2 py-1 rounded border border-[#22c55e]/40 bg-[#22c55e]/10 text-[#22c55e]">
-              MVP READY · 230 SEATS
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="hidden h-9 w-64 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] text-fg-subtle transition-colors hover:border-line-strong md:flex xl:w-80"
+            aria-label="Open search"
+          >
+            <Search className="h-4 w-4" />
+            <span className="flex-1 text-left">Search seats, MLAs, districts…</span>
+            <kbd className="rounded border border-line bg-surface-2 px-1.5 text-[10.5px] font-medium text-fg-muted">
+              Ctrl K
+            </kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="btn btn-ghost btn-icon md:hidden"
+            aria-label="Open search"
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </button>
+
+          <QuickCreate />
+          <ThemeToggle />
         </header>
 
-        <TacticalTicker
-          items={[
-            { label: "Vidhan Sabha", value: `${counts.constituencies} Seats`, accent: "#ff8800" },
-            { label: "Mandate", value: "165 BJP · 64 INC · 1 BAP", accent: "#38bdf8" },
-            { label: "LGD Grid", value: "55 Districts · 29 Lok Sabha · 57,502 Villages" },
-            { label: "Ground Issues", value: `${counts.issues} Active`, accent: "#ef4444" },
-            { label: "Story Leads", value: `${counts.stories} Tracked`, accent: "#38bdf8" },
-            { label: "Field Visits", value: `${counts.visits} Scheduled`, accent: "#22c55e" },
-            { label: "Pipeline", value: `${counts.episodes} Episodes`, accent: "#ff8800" },
-          ]}
-        />
-
-        <motion.main
-          key={pathname}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="flex-1 bg-intel-grid p-4 lg:p-6"
-        >
-          {children}
-        </motion.main>
+        <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+        </main>
       </div>
+
+      <CommandSearch open={searchOpen} onClose={closeSearch} seats={seats} districts={districts} />
     </div>
   );
 }
