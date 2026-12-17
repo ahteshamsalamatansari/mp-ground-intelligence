@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Archive,
@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { MPGeoMap } from "@/components/map/MPGeoMap";
+import { CinematicHero } from "@/components/dashboard/CinematicHero";
 import { CREATE_ACTIONS } from "@/components/shell/nav-config";
 import { AnimatedCounter, staggerContainer, staggerItem } from "@/components/ui/MotionPrimitives";
 import {
@@ -151,30 +152,40 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
     };
   }, [inspectedSeat, issues, stories, visits, episodes]);
 
+  const overviewRef = useRef<HTMLDivElement>(null);
+  const totalVillages = useMemo(() => snapshot.districts.reduce((sum, d) => sum + d.villages_count, 0), [snapshot.districts]);
+
   const flaggedChecks = snapshot.constituencies.filter((c) => c.data_check).length;
   const totalEpisodes = Math.max(1, episodes.length);
 
   return (
     <div className="space-y-6">
-      {/* A — Welcome header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      {/* A — Cinematic hero */}
+      <CinematicHero
+        constituencies={snapshot.constituencies}
+        activeSeatNos={Array.from(activeOpsSeats)}
+        dateLabel={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        lastActivity={lastUpdated ? relativeTime(lastUpdated) : undefined}
+        sourceLabel={snapshot.sourceMode === "supabase" ? "Live from Supabase" : "Local data · browser storage"}
+        onExplore={() => overviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        stats={[
+          { label: "Assembly seats", value: snapshot.constituencies.length },
+          { label: "Districts", value: snapshot.districts.length },
+          { label: "Lok Sabha seats", value: snapshot.lokSabhaSeats.length },
+          { label: "Villages (LGD)", value: totalVillages },
+          { label: "Open issues", value: ops.openIssues.length },
+          { label: "Seats with activity", value: activeOpsSeats.size },
+        ]}
+      />
+
+      <div ref={overviewRef} className="flex scroll-mt-20 flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="eyebrow mb-1.5" suppressHydrationWarning>
-            {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </div>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-fg">Overview</h1>
-          <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-fg-muted">
-            Ground research across Madhya Pradesh&rsquo;s {snapshot.constituencies.length} assembly constituencies: what is being tracked, verified, visited and produced.
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] text-fg-muted">
-            <SourceModeBadge mode={snapshot.sourceMode} />
-            {lastUpdated && <span suppressHydrationWarning>Last activity {relativeTime(lastUpdated)}</span>}
-          </div>
+          <div className="eyebrow mb-1.5">Workspace</div>
+          <h2 className="text-[26px] font-bold leading-tight tracking-tight text-fg">Overview</h2>
+          <p className="mt-1 max-w-2xl text-[13.5px] text-fg-muted">What is being tracked, verified, visited and produced right now.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/constituencies" className="btn btn-secondary">
-            <Compass className="h-4 w-4" /> Explore seats
-          </Link>
+          <SourceModeBadge mode={snapshot.sourceMode} />
           <Link href="/issues?new=1" className="btn btn-primary">
             <Plus className="h-4 w-4" /> Log issue
           </Link>
