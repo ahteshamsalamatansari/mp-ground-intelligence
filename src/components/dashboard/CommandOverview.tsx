@@ -159,7 +159,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
   const totalEpisodes = Math.max(1, episodes.length);
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* A — Cinematic hero */}
       <CinematicHero
         constituencies={snapshot.constituencies}
@@ -178,6 +178,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
         ]}
       />
 
+      <div className="mx-auto max-w-[1440px] space-y-6">
       <div ref={overviewRef} className="flex scroll-mt-20 flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="eyebrow mb-1.5">Workspace</div>
@@ -686,6 +687,7 @@ export function CommandOverview({ snapshot }: CommandOverviewProps) {
           </SectionCard>
         </div>
       </section>
+      </div>
     </div>
   );
 }

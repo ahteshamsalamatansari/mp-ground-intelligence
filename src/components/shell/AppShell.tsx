@@ -588,7 +588,7 @@ export function AppShell({ children, seats, districts }: AppShellProps) {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md lg:px-6">
+        <header className="app-header sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md lg:px-6">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -630,7 +630,7 @@ export function AppShell({ children, seats, districts }: AppShellProps) {
         </header>
 
         <main id="main-content" className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1440px] has-[[data-fullbleed]]:max-w-none">{children}</div>
         </main>
       </div>
 
