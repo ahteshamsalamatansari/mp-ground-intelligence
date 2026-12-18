@@ -12,6 +12,7 @@ import {
   Check,
   Clapperboard,
   ExternalLink,
+  History,
   MapPin,
   Save,
   Sparkles,
@@ -171,9 +172,18 @@ export function ConstituencyProfile({ data }: ConstituencyProfileProps) {
                 <SourceModeBadge mode={sourceMode} />
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-fg mt-2">
-                {c.name}
-              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-fg">
+                  {c.name}
+                </h1>
+                <Link
+                  href={`/history/${c.no}`}
+                  className="btn btn-secondary btn-sm"
+                >
+                  <History className="h-3.5 w-3.5" />
+                  MLA history
+                </Link>
+              </div>
               <p className="text-sm text-fg-muted mt-1">
                 District{c.districts.length > 1 ? "s" : ""}:{" "}
                 <strong className="text-fg">

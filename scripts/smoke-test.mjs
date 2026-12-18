@@ -31,6 +31,10 @@ async function main() {
   await checkPage("/travel", "Belt Travel Plan");
   await checkPage("/administration", "Who&#x27;s Who");
   await checkPage("/administration?d=Burhanpur", "Who&#x27;s Who");
+  await checkPage("/history", "Political history");
+  await checkPage("/history/156", "Shivraj Singh Chouhan");
+  await checkPage("/history/1", "Sheopur");
+  await checkPage("/history/230", "Jawad");
   await checkPage("/issues?new=1", "Issues Tracker");
 
   // 2. Health API

@@ -45,3 +45,6 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# downloaded source data for scripts/build-mla-history.mjs
+/.cache/

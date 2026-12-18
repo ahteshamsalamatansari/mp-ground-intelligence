@@ -4,6 +4,7 @@ import {
   BarChart3,
   Clapperboard,
   Compass,
+  History,
   Landmark,
   LayoutDashboard,
   Map,
@@ -33,6 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/constituencies", label: "Constituencies", icon: Compass },
       { href: "/districts", label: "Districts", icon: Map },
       { href: "/administration", label: "Who's Who", icon: Landmark },
+      { href: "/history", label: "History", icon: History },
     ],
   },
   {

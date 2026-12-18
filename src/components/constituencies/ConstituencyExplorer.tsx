@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
+  History,
   LayoutGrid,
   List,
   Map as MapIcon,
@@ -404,9 +405,14 @@ export function ConstituencyExplorer({ snapshot, initialLgdAlert = false, initia
                     </td>
                     <td className="text-center">{totalOps > 0 ? <Badge tone="accent">{totalOps}</Badge> : <span className="text-fg-subtle">—</span>}</td>
                     <td>
-                      <Link href={`/constituencies/${c.no}`} className="btn btn-ghost btn-icon btn-sm" aria-label={`Open ${c.name} dossier`}>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Link href={`/history/${c.no}`} className="btn btn-ghost btn-icon btn-sm" aria-label={`${c.name} MLA history`} title="MLA history">
+                          <History className="h-4 w-4" />
+                        </Link>
+                        <Link href={`/constituencies/${c.no}`} className="btn btn-ghost btn-icon btn-sm" aria-label={`Open ${c.name} dossier`}>
+                          <ArrowUpRight className="h-4 w-4" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -524,9 +530,14 @@ export function ConstituencyExplorer({ snapshot, initialLgdAlert = false, initia
                       <dd className="font-medium text-fg">{mapSeat.lok_sabha_name}</dd>
                     </div>
                   </dl>
-                  <Link href={`/constituencies/${mapSeat.no}`} className="btn btn-primary w-full">
-                    Open dossier <ArrowUpRight className="h-4 w-4" />
-                  </Link>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href={`/constituencies/${mapSeat.no}`} className="btn btn-primary w-full">
+                      Open dossier <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                    <Link href={`/history/${mapSeat.no}`} className="btn btn-secondary w-full">
+                      <History className="h-4 w-4" /> MLA history
+                    </Link>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.div key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="card p-4 text-[13px] text-fg-muted">
