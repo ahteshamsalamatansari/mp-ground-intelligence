@@ -197,7 +197,7 @@ function StateSection({ seatByNo }: { seatByNo: Map<number, DashboardSnapshot["c
         ))}
       </div>
 
-      <SectionCard title="Senior administration" icon={ShieldCheck} description="State-level officers. The DGP post is marked as unconfirmed.">
+      <SectionCard title="Senior administration" icon={ShieldCheck} description="State-level officers.">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {STATE_BUREAUCRACY.map((o) => (
             <OfficeCard key={o.office} o={o} seatByNo={seatByNo} />

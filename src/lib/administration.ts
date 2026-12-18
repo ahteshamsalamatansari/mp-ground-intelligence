@@ -72,10 +72,11 @@ export const STATE_BUREAUCRACY: Officeholder[] = [
   },
   {
     office: "Director General of Police",
-    name: null,
-    status: "unconfirmed",
-    note: "Kailash Makwana was due to retire on 30 Nov 2026. The UPSC panel named Varun Kapoor, Upendra Jain and Pragya Richa Srivastava. No source reviewed confirms who was appointed.",
-    source: "https://www.amarujala.com/madhya-pradesh/bhopal/mp-new-dgp-appointment-process-gains-pace-file-reaches-chief-secretary-three-ips-officers-in-panel-2026-11-22",
+    name: "Kailash Makwana",
+    since: "2024-12-01",
+    status: "verified",
+    note: "IPS 1988, MP cadre. Succeeded Sudhir Saxena. His term was due to end on 30 Nov 2026; the ACC/MHA approved a three-month extension to 28 Feb 2027. Previously Chairman, MP Police Housing Corporation.",
+    source: "https://www.mppolice.gov.in/",
   },
   {
     office: "Principal Secretary to CM",
